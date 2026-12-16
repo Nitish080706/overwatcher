@@ -113,6 +113,14 @@ class ConsistencyResult(BaseModel):
     confidence: float = Field(ge=0.0, le=1.0, default=1.0)
 
 
+class PromptInjectionResult(BaseModel):
+    """Output of the two-stage Prompt Injection Detector."""
+    is_injection: bool
+    detection_method: str = "none"  # "regex" | "ml" | "none"
+    confidence: float = Field(ge=0.0, le=1.0, default=1.0)
+    reason: str = ""
+
+
 class TrustProfile(BaseModel):
     """Per-agent trust profile from Behavioral Trust Memory."""
     agent_id: str
@@ -157,6 +165,7 @@ class OverwatcherResponse(BaseModel):
     decision: PolicyDecision
     policy_result: PolicyResult
     parsed_intent: ParsedIntent
+    prompt_injection_result: PromptInjectionResult
     consistency_result: ConsistencyResult
     risk_score: RiskScore
     trust_profile: TrustProfile

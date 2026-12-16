@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     consistency_embedding_model: str = "pritamdeka/S-PubMedBert-MS-MARCO"
     consistency_similarity_threshold: float = 0.60
 
+    # Prompt Injection Detector
+    prompt_injection_ml_threshold: float = 0.70
+
     # Audit Logger
     audit_log_table: str = "audit_logs"
 

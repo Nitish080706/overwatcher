@@ -7,14 +7,21 @@ The agent calls POST /verify before executing any action.
 
 from contextlib import asynccontextmanager
 
+from typing import Any, Optional
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
 
 from overwatcher.config import get_settings
 from overwatcher.models import (
     OverwatcherRequest,
     OverwatcherResponse,
     PolicyDecision,
+)
+from overwatcher.modules.execution_guard.schemas import (
+    ExecutionTicket,
+    GuardResult,
 )
 from overwatcher.pipeline import OverwatcherPipeline
 
@@ -80,6 +87,48 @@ async def verify_action(request: OverwatcherRequest) -> OverwatcherResponse:
 
     response = _pipeline.run(request)
     return response
+
+
+class ExecuteToolRequest(BaseModel):
+    """Request body for verifying and executing a protected tool through UEG."""
+    overwatcher_request: OverwatcherRequest
+    tool_name: str
+    parameters: dict[str, Any] = Field(default_factory=dict)
+    ticket: Optional[ExecutionTicket] = None
+
+
+class ExecuteToolResponse(BaseModel):
+    """Combined authorization + Universal Execution Guard result."""
+    auth_response: OverwatcherResponse
+    guard_result: GuardResult
+    output: Any = None
+
+
+@app.post(
+    "/execute",
+    response_model=ExecuteToolResponse,
+    tags=["Execution Guard"],
+    summary="Authorize an action and execute it through the Universal Execution Guard",
+)
+async def execute_protected_tool(payload: ExecuteToolRequest) -> ExecuteToolResponse:
+    """
+    Runs the OVERWATCHER authorization pipeline and enforces the decision
+    at the Tool Execution Layer via UniversalExecutionGuard.
+    """
+    if _pipeline is None:
+        raise HTTPException(status_code=503, detail="Pipeline not initialized")
+
+    auth_response, guard_result, output = _pipeline.run_and_guard(
+        request=payload.overwatcher_request,
+        tool_name=payload.tool_name,
+        parameters=payload.parameters,
+        ticket=payload.ticket,
+    )
+    return ExecuteToolResponse(
+        auth_response=auth_response,
+        guard_result=guard_result,
+        output=output,
+    )
 
 
 @app.get(

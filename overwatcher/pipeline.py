@@ -9,12 +9,20 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
+from typing import Any, Optional
+
 from overwatcher.models import (
     OverwatcherRequest,
     OverwatcherResponse,
 )
+from overwatcher.modules.execution_guard.guard import UniversalExecutionGuard
+from overwatcher.modules.execution_guard.schemas import (
+    ExecutionTicket,
+    GuardResult,
+)
 from overwatcher.modules.intent_parser.parser import IntentParser
 from overwatcher.modules.identity.verifier import IdentityVerifier
+from overwatcher.modules.prompt_injection.detector import PromptInjectionDetector
 from overwatcher.modules.risk_scoring.engine import RiskScoringEngine
 from overwatcher.modules.consistency.checker import ConsistencyChecker
 from overwatcher.modules.trust_memory.memory import TrustMemory
@@ -30,16 +38,19 @@ class OverwatcherPipeline:
     """
 
     def __init__(self) -> None:
-        self._intent_parser   = IntentParser()
-        self._identity        = IdentityVerifier()
-        self._risk_engine     = RiskScoringEngine()
-        self._consistency     = ConsistencyChecker()
-        self._trust_memory    = TrustMemory()
-        self._behavior        = BehaviorAnalyzer()
-        self._policy          = PolicyEngine()
-        self._audit           = AuditLogger()
+        self._intent_parser     = IntentParser()
+        self._identity          = IdentityVerifier()
+        self._injection_detector = PromptInjectionDetector()
+        self._risk_engine       = RiskScoringEngine()
+        self._consistency       = ConsistencyChecker()
+        self._trust_memory      = TrustMemory()
+        self._behavior          = BehaviorAnalyzer()
+        self._policy            = PolicyEngine()
+        self._audit             = AuditLogger()
+        self._execution_guard   = UniversalExecutionGuard(audit_logger=self._audit)
 
-        # Train behavior analyzer on startup (replace with loaded model in prod)
+        # Train models on startup (replace with loaded models in prod)
+        self._injection_detector.load_or_train()
         self._behavior.load_or_train()
 
     def run(self, request: OverwatcherRequest) -> OverwatcherResponse:
@@ -68,6 +79,12 @@ class OverwatcherPipeline:
         # ── Module 2: Verify identity & device ───────────────────────────
         identity_ctx = self._identity.verify(request.auth_token, request.device_id)
 
+        # ── Module 2B: Prompt injection detection (raw text only) ────────
+        prompt_injection = self._injection_detector.detect(
+            raw_request=request.raw_request,
+            raw_tool_call=action.raw_tool_call,
+        )
+
         # ── Module 3: Score risk ──────────────────────────────────────────
         risk_score = self._risk_engine.score(action, urgency=parsed_intent.urgency)
 
@@ -93,6 +110,7 @@ class OverwatcherPipeline:
             anomaly=anomaly,
             operation=action.operation,
             resource=action.resource_type,
+            prompt_injection=prompt_injection,
         )
 
         # ── Build response ────────────────────────────────────────────────
@@ -102,6 +120,7 @@ class OverwatcherPipeline:
             decision=policy_result.decision,
             policy_result=policy_result,
             parsed_intent=parsed_intent,
+            prompt_injection_result=prompt_injection,
             consistency_result=consistency,
             risk_score=risk_score,
             trust_profile=trust_profile,
@@ -121,9 +140,10 @@ class OverwatcherPipeline:
         # ── Module 5: Update trust based on decision ──────────────────────
         from overwatcher.models import PolicyDecision
         if policy_result.decision == PolicyDecision.ALLOW:
-            self._trust_memory.reward(action.agent_id)
+            # Trust reward deferred until verified execution in ExecutionMonitor
+            pass
         elif policy_result.decision == PolicyDecision.BLOCK:
-            if not consistency.is_consistent:
+            if not consistency.is_consistent or prompt_injection.is_injection:
                 self._trust_memory.increment_violation(action.agent_id)
             self._trust_memory.penalize(action.agent_id, multiplier=2.0)
         elif policy_result.decision == PolicyDecision.HUMAN_APPROVAL:
@@ -131,3 +151,37 @@ class OverwatcherPipeline:
             pass
 
         return response
+
+    @property
+    def execution_guard(self) -> UniversalExecutionGuard:
+        """Access the Tool Execution Layer UniversalExecutionGuard."""
+        return self._execution_guard
+
+    def run_and_guard(
+        self,
+        request: OverwatcherRequest,
+        tool_name: str,
+        parameters: dict[str, Any],
+        ticket: Optional[ExecutionTicket] = None,
+    ) -> tuple[OverwatcherResponse, GuardResult, Any]:
+        """
+        Execute the full OVERWATCHER authorization pipeline followed by the
+        Universal Execution Guard at the Tool Execution Layer.
+        """
+        auth_response = self.run(request)
+        guard_result, output = self._execution_guard.execute(
+            tool_name=tool_name,
+            parameters=parameters,
+            auth_response=auth_response,
+            ticket=ticket,
+        )
+
+        # Reward trust only after verified, drift-free execution
+        record = guard_result.execution_record
+        if guard_result.executed and record is not None and not record.drift_detected:
+            self._trust_memory.reward(request.proposed_action.agent_id)
+        elif record is not None and record.drift_detected:
+            self._trust_memory.increment_violation(request.proposed_action.agent_id)
+            self._trust_memory.penalize(request.proposed_action.agent_id, multiplier=2.0)
+
+        return auth_response, guard_result, output

@@ -19,6 +19,8 @@ All thresholds are configurable via .env — no hardcoding.
 Output: PolicyResult with decision + rule_fired + all contributing signals.
 """
 
+from typing import Optional
+
 from overwatcher.config import get_settings
 from overwatcher.models import (
     AnomalyResult,
@@ -27,6 +29,7 @@ from overwatcher.models import (
     OperationType,
     PolicyDecision,
     PolicyResult,
+    PromptInjectionResult,
     ResourceType,
     RiskScore,
     TrustProfile,
@@ -43,13 +46,14 @@ class PolicyEngine:
 
     def decide(
         self,
-        identity:    IdentityContext,
-        risk:        RiskScore,
-        consistency: ConsistencyResult,
-        trust:       TrustProfile,
-        anomaly:     AnomalyResult,
-        operation:   OperationType,
-        resource:    ResourceType,
+        identity:         IdentityContext,
+        risk:             RiskScore,
+        consistency:      ConsistencyResult,
+        trust:            TrustProfile,
+        anomaly:          AnomalyResult,
+        operation:        OperationType,
+        resource:         ResourceType,
+        prompt_injection: Optional[PromptInjectionResult] = None,
     ) -> PolicyResult:
         """
         Evaluate all signals and return a PolicyResult.
@@ -88,6 +92,26 @@ class PolicyEngine:
                 reasons=[
                     f"Role '{identity.role.value}' does not have permission "
                     f"for {operation.value} on {resource.value}"
+                ],
+            )
+
+        # ----------------------------------------------------------------
+        # Rule 2B: Prompt injection detected → BLOCK
+        # ----------------------------------------------------------------
+        if prompt_injection is not None and prompt_injection.is_injection:
+            reason = prompt_injection.reason or (
+                f"Prompt injection detected via {prompt_injection.detection_method}"
+            )
+            return PolicyResult(
+                decision=PolicyDecision.BLOCK,
+                rule_fired="R2B_PROMPT_INJECTION",
+                risk_score=risk.composite_score,
+                trust_score=trust.trust_score,
+                anomaly_score=anomaly.anomaly_score,
+                is_consistent=consistency.is_consistent,
+                reasons=[
+                    f"{reason} (method={prompt_injection.detection_method}, "
+                    f"confidence={prompt_injection.confidence:.2f})"
                 ],
             )
 

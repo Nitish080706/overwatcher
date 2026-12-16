@@ -20,6 +20,7 @@ import hashlib
 import json
 import uuid
 from datetime import datetime, timezone
+from typing import TYPE_CHECKING
 
 import structlog
 from sqlalchemy import Column, DateTime, String, Text, create_engine
@@ -27,6 +28,9 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from overwatcher.config import get_settings
 from overwatcher.models import OverwatcherResponse
+
+if TYPE_CHECKING:
+    from overwatcher.modules.execution_guard.schemas import ExecutionRecord
 
 settings = get_settings()
 logger = structlog.get_logger()
@@ -139,6 +143,62 @@ class AuditLogger:
             trust_score=response.trust_profile.trust_score,
             anomaly_score=response.anomaly_result.anomaly_score,
             is_consistent=response.consistency_result.is_consistent,
+        )
+
+        return entry_id
+
+    def log_execution(
+        self,
+        record: ExecutionRecord,
+        clinician_id: str = "system",
+    ) -> str:
+        """
+        Write a hash-chained ExecutionMonitor record to the immutable audit log.
+        """
+        entry_id = str(uuid.uuid4())
+        now = datetime.now(timezone.utc)
+
+        payload = {
+            "id":              entry_id,
+            "session_id":      record.session_id,
+            "agent_id":        record.agent_id,
+            "clinician_id":    clinician_id,
+            "timestamp":       now.isoformat(),
+            "decision":        f"exec_{record.status}",
+            "rule_fired":      "UEG_EXECUTION_MONITOR",
+            "risk_score":      "0.0",
+            "trust_score":     "0.0",
+            "anomaly_score":   "0.0",
+            "is_consistent":   str(not record.drift_detected),
+            "violations":      json.dumps(record.discrepancies),
+            "reasons":         json.dumps([
+                f"tool={record.tool_name}",
+                f"category={record.tool_category.value}",
+                f"drift={record.drift_detected}",
+            ]),
+            "raw_request":     f"execution:{record.tool_name}",
+            "proposed_action": json.dumps(record.model_dump(mode="json")),
+            "previous_hash":   self._last_hash,
+        }
+
+        entry_hash = self._compute_hash(payload)
+        payload["entry_hash"] = entry_hash
+
+        with self._session_factory() as session:
+            entry = AuditLogEntry(**payload)
+            session.add(entry)
+            session.commit()
+
+        self._last_hash = entry_hash
+
+        logger.info(
+            "overwatcher_execution",
+            entry_id=entry_id,
+            record_id=record.record_id,
+            agent_id=record.agent_id,
+            tool_name=record.tool_name,
+            status=record.status,
+            drift_detected=record.drift_detected,
         )
 
         return entry_id
