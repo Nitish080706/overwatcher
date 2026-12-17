@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
 import structlog
-from sqlalchemy import Column, DateTime, String, Text, create_engine
+from sqlalchemy import Column, DateTime, String, Text, create_engine, desc, event
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from overwatcher.config import get_settings
@@ -83,9 +83,27 @@ class AuditLogger:
 
     def __init__(self) -> None:
         engine = create_engine(settings.database_url, echo=False)
+        if settings.database_url.startswith("sqlite"):
+            @event.listens_for(engine, "connect")
+            def _set_sqlite_wal(dbapi_conn, _conn_record):
+                cur = dbapi_conn.cursor()
+                cur.execute("PRAGMA journal_mode=WAL")
+                cur.execute("PRAGMA synchronous=NORMAL")
+                cur.execute("PRAGMA temp_store=MEMORY")
+                cur.close()
+
         Base.metadata.create_all(engine)
-        self._session_factory = sessionmaker(bind=engine)
-        self._last_hash: str = "GENESIS"  # starting hash for the chain
+        self._engine = engine
+        self._session_factory = sessionmaker(bind=engine, expire_on_commit=False)
+
+        # Resume SHA-256 hash chain from the latest persisted entry
+        with self._session_factory() as session:
+            latest = (
+                session.query(AuditLogEntry.entry_hash)
+                .order_by(desc(AuditLogEntry.timestamp))
+                .first()
+            )
+            self._last_hash: str = latest[0] if latest and latest[0] else "GENESIS"
 
     def log(self, response: OverwatcherResponse, clinician_id: str, raw_request: str) -> str:
         """
@@ -122,6 +140,7 @@ class AuditLogger:
 
         entry_hash = self._compute_hash(payload)
         payload["entry_hash"] = entry_hash
+        payload["timestamp"] = now
 
         # Write to DB
         with self._session_factory() as session:
@@ -183,6 +202,7 @@ class AuditLogger:
 
         entry_hash = self._compute_hash(payload)
         payload["entry_hash"] = entry_hash
+        payload["timestamp"] = now
 
         with self._session_factory() as session:
             entry = AuditLogEntry(**payload)
