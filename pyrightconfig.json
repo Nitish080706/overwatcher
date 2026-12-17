@@ -1,0 +1,11 @@
+{
+  "venvPath": "overwatcher",
+  "venv": "venv",
+  "extraPaths": [
+    "overwatcher"
+  ],
+  "include": [
+    "agent",
+    "overwatcher/overwatcher"
+  ]
+}
