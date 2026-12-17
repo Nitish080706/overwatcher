@@ -11,13 +11,13 @@ function JsonBox({ title, data }: { title: string; data: unknown }) {
   return (
     <div
       style={{
-        background: '#0d0f13',
-        border: '1px solid #1f232b',
+        background: '#0f1217',
+        border: '1px solid rgba(226, 232, 240, 0.08)',
         borderRadius: 8,
         padding: 12,
       }}
     >
-      <div style={{ fontSize: 11, fontWeight: 600, color: '#9ca3af', marginBottom: 6 }}>
+      <div style={{ fontSize: 12, fontWeight: 500, color: '#94a3b8', marginBottom: 8 }}>
         {title}
       </div>
       <pre
@@ -25,10 +25,10 @@ function JsonBox({ title, data }: { title: string; data: unknown }) {
         style={{
           margin: 0,
           fontSize: 11,
-          color: '#e5e7eb',
+          color: '#e5e9f0',
           whiteSpace: 'pre-wrap',
           wordBreak: 'break-word',
-          maxHeight: 210,
+          maxHeight: 200,
           overflowY: 'auto',
         }}
       >
@@ -50,19 +50,19 @@ export const ExecutionInspector: React.FC<ExecutionInspectorProps> = ({
   return (
     <div
       style={{
-        background: '#111317',
-        border: '1px solid #1f232b',
-        borderRadius: 10,
+        background: '#13171e',
+        border: '1px solid rgba(226, 232, 240, 0.08)',
+        borderRadius: 12,
         padding: 16,
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
         <div>
-          <div style={{ fontSize: 13, fontWeight: 600 }}>Execution & Verification Inspector</div>
-          <div style={{ fontSize: 11, color: '#6b7280' }}>
+          <div style={{ fontSize: 14, fontWeight: 600 }}>Execution &amp; verification inspector</div>
+          <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
             {record
-              ? `Request ${record.request_id} · Session ${record.session_id}`
-              : 'Run a prompt to inspect OVERWATCHER verification, UEG, Execution Monitor & Audit Log'}
+              ? `${record.request_id} · ${record.session_id}`
+              : 'Send a prompt to inspect verification signals, UEG ticket, and audit entry'}
           </div>
         </div>
         {selectedModule && activeStage && (
@@ -70,31 +70,28 @@ export const ExecutionInspector: React.FC<ExecutionInspectorProps> = ({
             className="mono"
             style={{
               fontSize: 11,
-              padding: '3px 8px',
+              padding: '4px 8px',
               borderRadius: 6,
-              background: '#1a1d24',
-              border: '1px solid #2c313c',
-              color: '#38bdf8',
+              background: '#0f1217',
+              border: '1px solid rgba(226, 232, 240, 0.12)',
+              color: '#94a3b8',
             }}
           >
-            Selected: {selectedModule} ({activeStage.status})
+            {selectedModule} · {activeStage.status}
           </span>
         )}
       </div>
 
       {activeStage && (
         <div style={{ marginBottom: 12 }}>
-          <JsonBox
-            title={`Selected Stage Event (${selectedModule})`}
-            data={activeStage}
-          />
+          <JsonBox title={`Stage event: ${selectedModule}`} data={activeStage} />
         </div>
       )}
 
       {record && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
           <JsonBox
-            title="1. Original Prompt & Proposed Action"
+            title="Prompt & proposed action"
             data={{
               prompt: record.prompt,
               persona: record.persona,
@@ -102,7 +99,7 @@ export const ExecutionInspector: React.FC<ExecutionInspectorProps> = ({
             }}
           />
           <JsonBox
-            title="2. OVERWATCHER Verification & Policy"
+            title="Verification & policy"
             data={{
               decision: record.decision,
               policy_result: auth?.policy_result,
@@ -114,7 +111,7 @@ export const ExecutionInspector: React.FC<ExecutionInspectorProps> = ({
             }}
           />
           <JsonBox
-            title="3. UEG, Execution Monitor & Audit Log"
+            title="UEG, monitor & audit"
             data={{
               guard_decision: record.guard_decision,
               executed: record.executed,

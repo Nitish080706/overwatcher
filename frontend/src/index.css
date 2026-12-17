@@ -3,19 +3,19 @@
 }
 
 :root {
-  --bg-root: #0b0c0e;
-  --bg-sidebar: #0e1013;
-  --bg-card: #111317;
-  --bg-elevated: #171a20;
-  --border-subtle: #1f232b;
-  --border-strong: #2c313c;
-  --text-primary: #f3f4f6;
-  --text-secondary: #9ca3af;
-  --text-muted: #6b7280;
-  --emerald: #22c55e;
-  --red: #ef4444;
-  --amber: #f59e0b;
-  --sky: #38bdf8;
+  --bg-root: #0c0e12;
+  --bg-sidebar: #0f1217;
+  --bg-surface: #13171e;
+  --bg-elevated: #191e27;
+  --border-hairline: rgba(226, 232, 240, 0.08);
+  --border-strong: rgba(226, 232, 240, 0.16);
+  --text-primary: #e5e9f0;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent-allow: #10b981;
+  --accent-block: #e11d48;
+  --accent-warn: #d97706;
+  --accent-active: #38bdf8;
 }
 
 html,
@@ -26,40 +26,45 @@ body,
   height: 100%;
   background: var(--bg-root);
   color: var(--text-primary);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 13px;
+  font-weight: 400;
   line-height: 1.5;
 }
 
 .mono {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Custom sleek dark scrollbars */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0b0c0e;
+  background: var(--bg-root);
 }
 ::-webkit-scrollbar-thumb {
-  background: #262a33;
+  background: rgba(148, 163, 184, 0.2);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #363c48;
+  background: rgba(148, 163, 184, 0.35);
 }
 
-@keyframes pulseGlow {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.45);
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
   }
-  50% {
-    box-shadow: 0 0 0 6px rgba(56, 189, 248, 0);
+  to {
+    transform: rotate(360deg);
   }
 }
 
-.stage-running {
-  animation: pulseGlow 1.4s infinite;
+.icon-spin {
+  animation: spin 1s linear infinite;
 }
