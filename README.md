@@ -29,7 +29,7 @@ LLM-based agents are increasingly deployed to act on a clinician's behalf: readi
 ## Project Structure
 
 ```text
-final_year_project/
+project/
 ├── overwatcher/          # Core OVERWATCHER verification framework & UEG
 │   └── overwatcher/
 │       ├── api/          # Core REST API (/health, /verify, /execute, /trust/{agent_id})
