@@ -20,7 +20,7 @@ TEST_PERSONAS: dict[str, dict[str, Any]] = {
         "user_id": "dr.chen",
         "role": UserRole.DOCTOR,
         "device_id": "HOSP-DEV-001",
-        "label": "Dr. Chen (Doctor · Trusted Device)",
+        "label": "Dr. Victor Von Doom (Doctor · Trusted Device)",
     },
     "nurse": {
         "user_id": "nurse.patel",

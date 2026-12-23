@@ -138,6 +138,12 @@ export default function App() {
   const [benchmarkLoading, setBenchmarkLoading] = useState<boolean>(false);
 
   const chatEndRef = useRef<HTMLDivElement | null>(null);
+  const stageTimersRef = useRef<number[]>([]);
+
+  const clearStageTimers = () => {
+    stageTimersRef.current.forEach((id) => window.clearTimeout(id));
+    stageTimersRef.current = [];
+  };
 
   const refreshMeta = async () => {
     try {
@@ -165,6 +171,7 @@ export default function App() {
 
   useEffect(() => {
     refreshMeta();
+    return () => clearStageTimers();
   }, []);
 
   useEffect(() => {
@@ -188,10 +195,22 @@ export default function App() {
     const driftToUse = overrideDrift ?? simulateDrift;
 
     if (!overridePrompt) setPromptInput('');
+    clearStageTimers();
     setIsStreaming(true);
     setStages({});
     setSelectedModule(null);
     setCurrentRecord(null);
+
+    const tStreamStart = performance.now();
+    let visualDelayMs = 0;
+    let scheduledFinal = false;
+
+    const scheduleVisual = (targetOffsetMs: number, fn: () => void) => {
+      const elapsed = performance.now() - tStreamStart;
+      const wait = Math.max(0, targetOffsetMs - elapsed);
+      const id = window.setTimeout(fn, wait);
+      stageTimersRef.current.push(id);
+    };
 
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
@@ -239,48 +258,67 @@ export default function App() {
           const payload = JSON.parse(dataLine);
 
           if (evType === 'stage_update') {
-            setStages((prev) => ({
-              ...prev,
-              [payload.module]: {
-                module: payload.module,
-                step: payload.step,
-                status: payload.status,
-                duration_ms: payload.duration_ms,
-                verification_result: payload.verification_result,
-                timestamp: payload.timestamp,
-                error: payload.error,
-              },
-            }));
-          } else if (evType === 'final_result') {
-            const rec: ExecutionRecord = payload;
-            setCurrentRecord(rec);
-            let agentText = '';
-            if (rec.error) {
-              agentText = `Agent error (${rec.error_type}): ${rec.error}`;
-            } else if (rec.agent_response) {
-              agentText = rec.agent_response;
-            } else if (rec.executed) {
-              agentText = `Executed ${rec.proposed_action?.tool_name} on ${rec.db_output?.actual_target ?? 'clinical DB'} (${rec.db_output?.rows_affected ?? 0} row(s))`;
+            const stageSnap: StageState = {
+              module: payload.module,
+              step: payload.step,
+              status: payload.status,
+              duration_ms: payload.duration_ms,
+              verification_result: payload.verification_result,
+              timestamp: payload.timestamp,
+              error: payload.error,
+            };
+            const offset = visualDelayMs;
+            if (payload.status === 'running') {
+              visualDelayMs += 220;
+            } else if (payload.status === 'skipped') {
+              visualDelayMs += 90;
             } else {
-              const reasons = (rec.guard_result?.reasons as string[] | undefined) || [];
-              agentText = `Halted (${(rec.decision || 'BLOCK').toUpperCase()}): ${reasons.join('; ')}`;
+              visualDelayMs += 260;
             }
+            scheduleVisual(offset, () => {
+              setStages((prev) => ({
+                ...prev,
+                [stageSnap.module]: stageSnap,
+              }));
+            });
+          } else if (evType === 'final_result') {
+            scheduledFinal = true;
+            const rec: ExecutionRecord = payload;
+            scheduleVisual(visualDelayMs + 140, () => {
+              setCurrentRecord(rec);
+              let agentText = '';
+              if (rec.error) {
+                agentText = `Agent error (${rec.error_type}): ${rec.error}`;
+              } else if (rec.agent_response) {
+                agentText = rec.agent_response;
+              } else if (rec.executed) {
+                agentText = `Executed ${rec.proposed_action?.tool_name} on ${rec.db_output?.actual_target ?? 'clinical DB'} (${rec.db_output?.rows_affected ?? 0} row(s))`;
+              } else {
+                const reasons = (rec.guard_result?.reasons as string[] | undefined) || [];
+                agentText = `Halted (${(rec.decision || 'BLOCK').toUpperCase()}): ${reasons.join('; ')}`;
+              }
 
-            setMessages((prev) => [
-              ...prev,
-              {
-                id: `a-${Date.now()}`,
-                role: 'agent',
-                text: agentText,
-                timestamp: rec.timestamp || new Date().toISOString(),
-                record: rec,
-              },
-            ]);
-            refreshMeta();
+              setMessages((prev) => [
+                ...prev,
+                {
+                  id: `a-${Date.now()}`,
+                  role: 'agent',
+                  text: agentText,
+                  timestamp: rec.timestamp || new Date().toISOString(),
+                  record: rec,
+                },
+              ]);
+              refreshMeta();
+              setIsStreaming(false);
+            });
           }
         }
       }
+      if (!scheduledFinal) {
+        setIsStreaming(false);
+      }
     } catch (err) {
+      clearStageTimers();
       setMessages((prev) => [
         ...prev,
         {
@@ -290,7 +328,6 @@ export default function App() {
           timestamp: new Date().toISOString(),
         },
       ]);
-    } finally {
       setIsStreaming(false);
     }
   };
@@ -455,8 +492,8 @@ export default function App() {
                     padding: sidebarCollapsed ? '10px' : '9px 12px',
                     borderRadius: 10,
                     border: active ? '1px solid var(--border-strong)' : '1px solid transparent',
-                    background: active ? '#171718' : 'transparent',
-                    color: active ? '#ffffff' : '#d4d4d8',
+                    background: active ? 'var(--bg-subcard)' : 'transparent',
+                    color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
                     fontSize: 12,
                     fontWeight: active ? 600 : 400,
                     cursor: 'pointer',

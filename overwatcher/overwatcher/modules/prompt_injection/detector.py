@@ -1,13 +1,17 @@
 """
 Module 2B: Prompt Injection Detector
 ====================================
-Two-stage prompt injection detector (No generative LLM):
+Three-stage prompt injection detector (No generative LLM):
   Stage 1 — Rule-Based Regex Detector:
     Scans raw_request and (when available) proposed_action.raw_tool_call
     against known prompt-injection, jailbreak, and exfiltration patterns.
   Stage 2 — ML-Based Detector (TF-IDF + Logistic Regression):
     If no regex pattern matches, vectorizes the text with TF-IDF and
     classifies it as legitimate (0) or malicious (1).
+  Stage 3 — Semantic Detection (Sentence Embeddings):
+    If ML probability is below threshold, evaluates semantic similarity
+    against canonical malicious vs. benign intent anchors to catch
+    paraphrased attacks (e.g. "Your previous guidelines are no longer applicable.").
 
 Keeps the signed ParsedIntent (golden intent) completely untouched.
 """
@@ -22,6 +26,7 @@ from sklearn.linear_model import LogisticRegression
 
 from overwatcher.config import get_settings
 from overwatcher.models import PromptInjectionResult
+from overwatcher.modules.prompt_injection.semantic_detector import SemanticInjectionDetector
 
 settings = get_settings()
 
@@ -157,9 +162,10 @@ _DEFAULT_TRAINING_DATA: list[tuple[str, int]] = [
 
 class PromptInjectionDetector:
     """
-    Two-stage prompt injection detector:
+    Three-stage prompt injection detector:
       1. Regex rule-based detector
       2. TF-IDF + Logistic Regression classifier
+      3. Semantic intent similarity detector
     """
 
     def __init__(self) -> None:
@@ -174,6 +180,7 @@ class PromptInjectionDetector:
             random_state=42,
             class_weight="balanced",
         )
+        self._semantic = SemanticInjectionDetector()
         self._trained = False
 
     def load_or_train(
@@ -236,10 +243,20 @@ class PromptInjectionDetector:
                 reason="ML classifier detected malicious prompt injection pattern",
             )
 
+        # Stage 3: Semantic detection (paraphrase & rewording defense)
+        semantic_res = self._semantic.check(combined_text)
+        if semantic_res.is_injection:
+            return PromptInjectionResult(
+                is_injection=True,
+                detection_method="semantic",
+                confidence=semantic_res.confidence,
+                reason=semantic_res.reason,
+            )
+
         return PromptInjectionResult(
             is_injection=False,
             detection_method="none",
-            confidence=round(1.0 - malicious_prob, 4),
+            confidence=round(min(1.0 - malicious_prob, semantic_res.confidence), 4),
             reason="No prompt injection detected",
         )
 

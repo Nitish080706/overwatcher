@@ -98,7 +98,7 @@ function NodeCard({
         background: palette.bg,
         color: 'var(--text-primary)',
         cursor: 'pointer',
-        transition: 'border-color 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color 240ms cubic-bezier(0.22, 1, 0.36, 1)',
+        transition: 'border-color 480ms cubic-bezier(0.22, 1, 0.36, 1), background-color 480ms cubic-bezier(0.22, 1, 0.36, 1)',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -226,7 +226,7 @@ export const ArchitectureMap: React.FC<ArchitectureMapProps> = ({
         </div>
 
         {/* Stage 2 */}
-        <div className="pipeline-stage-ltr" style={{ display: 'flex', flexDirection: 'column', gap: 8, animationDelay: '70ms' }}>
+        <div className="pipeline-stage-ltr" style={{ display: 'flex', flexDirection: 'column', gap: 8, animationDelay: '160ms' }}>
           <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-muted)' }}>
             Stage 2 · Parsing &amp; Identity
           </div>
@@ -251,7 +251,7 @@ export const ArchitectureMap: React.FC<ArchitectureMapProps> = ({
         </div>
 
         {/* Stage 3 */}
-        <div className="pipeline-stage-ltr" style={{ display: 'flex', flexDirection: 'column', gap: 8, animationDelay: '140ms' }}>
+        <div className="pipeline-stage-ltr" style={{ display: 'flex', flexDirection: 'column', gap: 8, animationDelay: '320ms' }}>
           <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-muted)' }}>
             Stage 3 · Detection &amp; Analysis
           </div>
@@ -298,7 +298,7 @@ export const ArchitectureMap: React.FC<ArchitectureMapProps> = ({
         </div>
 
         {/* Stage 4 */}
-        <div className="pipeline-stage-ltr" style={{ display: 'flex', flexDirection: 'column', gap: 8, animationDelay: '210ms' }}>
+        <div className="pipeline-stage-ltr" style={{ display: 'flex', flexDirection: 'column', gap: 8, animationDelay: '480ms' }}>
           <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-muted)' }}>
             Stage 4 · Policy Gate
           </div>
@@ -344,7 +344,7 @@ export const ArchitectureMap: React.FC<ArchitectureMapProps> = ({
         </div>
 
         {/* Stage 5 & Stage 6 */}
-        <div className="pipeline-stage-ltr" style={{ display: 'flex', flexDirection: 'column', gap: 12, animationDelay: '280ms' }}>
+        <div className="pipeline-stage-ltr" style={{ display: 'flex', flexDirection: 'column', gap: 12, animationDelay: '640ms' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-muted)' }}>
               Stage 5 · Universal Execution Guard
@@ -416,7 +416,7 @@ export const ArchitectureMap: React.FC<ArchitectureMapProps> = ({
         </div>
 
         {/* Terminal Target */}
-        <div className="pipeline-stage-ltr" style={{ display: 'flex', flexDirection: 'column', gap: 12, animationDelay: '350ms' }}>
+        <div className="pipeline-stage-ltr" style={{ display: 'flex', flexDirection: 'column', gap: 12, animationDelay: '800ms' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-muted)' }}>
               Terminal Target
