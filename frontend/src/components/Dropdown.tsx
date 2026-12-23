@@ -111,7 +111,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
           gap: 6,
           background: 'transparent',
           border: 'none',
-          color: '#ffffff',
+          color: 'var(--text-primary)',
           fontSize: 11,
           fontWeight: 500,
           cursor: 'pointer',
@@ -132,7 +132,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
         </span>
         <ChevronDown
           size={13}
-          color="#9A9AA0"
+          color="var(--text-muted)"
           style={{
             flexShrink: 0,
             transform: open ? 'rotate(180deg)' : 'rotate(0deg)',
@@ -158,12 +158,12 @@ export const Dropdown: React.FC<DropdownProps> = ({
               maxWidth: 320,
               maxHeight: 260,
               overflowY: 'auto',
-              background: '#000000',
-              border: '1px solid #570A0A',
+              background: 'var(--bg-card)',
+              border: '1px solid var(--accent-crimson)',
               borderRadius: 12,
               padding: 6,
               zIndex: 9999,
-              boxShadow: '0 16px 40px rgba(0, 0, 0, 0.9)',
+              boxShadow: 'var(--shadow-dropdown)',
               display: 'flex',
               flexDirection: 'column',
               gap: 3,
@@ -194,14 +194,14 @@ export const Dropdown: React.FC<DropdownProps> = ({
                     padding: '8px 10px',
                     borderRadius: 8,
                     border: isSelected
-                      ? '1px solid rgba(87, 10, 10, 0.85)'
+                      ? '1px solid var(--border-strong)'
                       : '1px solid transparent',
                     background: isSelected
-                      ? '#171718'
+                      ? 'var(--bg-subcard)'
                       : isHovered
-                        ? 'rgba(87, 10, 10, 0.28)'
+                        ? 'rgba(87, 10, 10, 0.16)'
                         : 'transparent',
-                    color: isSelected ? '#ffffff' : '#d4d4d8',
+                    color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
                     fontSize: 11,
                     fontWeight: isSelected ? 600 : 400,
                     cursor: 'pointer',
@@ -210,7 +210,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
                   }}
                 >
                   <span style={{ whiteSpace: 'nowrap' }}>{opt.label}</span>
-                  {isSelected && <Check size={12} color="#15FF00" style={{ flexShrink: 0 }} />}
+                  {isSelected && <Check size={12} color="var(--accent-allow)" style={{ flexShrink: 0 }} />}
                 </button>
               );
             })}

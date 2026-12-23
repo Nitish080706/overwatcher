@@ -10,6 +10,8 @@ import {
   XCircle,
   UserRound,
   MoreHorizontal,
+  Sun,
+  Moon,
   type LucideIcon,
 } from 'lucide-react';
 import { ArchitectureMap } from './components/ArchitectureMap';
@@ -100,10 +102,10 @@ const QUICK_PRESETS: QuickPreset[] = [
 function WatchtowerIcon({ size = 24 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M5 7L12 3L19 7H5Z" fill="#ffffff" />
-      <rect x="7" y="8" width="10" height="3.5" rx="0.75" fill="#ffffff" />
-      <path d="M8.5 12L6.5 21M15.5 12L17.5 21M8 15.5L16 19.5M16 15.5L8 19.5" stroke="#ffffff" strokeWidth="1.7" strokeLinecap="round" />
-      <path d="M4 21H20" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
+      <path d="M5 7L12 3L19 7H5Z" fill="var(--text-primary)" />
+      <rect x="7" y="8" width="10" height="3.5" rx="0.75" fill="var(--text-primary)" />
+      <path d="M8.5 12L6.5 21M15.5 12L17.5 21M8 15.5L16 19.5M16 15.5L8 19.5" stroke="var(--text-primary)" strokeWidth="1.7" strokeLinecap="round" />
+      <path d="M4 21H20" stroke="var(--text-primary)" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }
@@ -111,6 +113,7 @@ function WatchtowerIcon({ size = 24 }: { size?: number }) {
 export default function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('live');
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [personas, setPersonas] = useState<Record<string, Persona>>({});
   const [selectedPersona, setSelectedPersona] = useState<string>('doctor');
   const [geminiModel, setGeminiModel] = useState<string>('gemini-2.5-flash');
@@ -163,6 +166,10 @@ export default function App() {
   useEffect(() => {
     refreshMeta();
   }, []);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -325,13 +332,13 @@ export default function App() {
   const activePersonaObj = personas[selectedPersona];
 
   return (
-    <div style={{ display: 'flex', height: '100vh', background: '#000000', color: '#ffffff' }}>
+    <div style={{ display: 'flex', height: '100vh', background: 'var(--bg-outer)', color: 'var(--text-primary)' }}>
       {/* Collapsible Sidebar */}
       <aside
         className="sidebar-transition"
         style={{
           width: sidebarCollapsed ? 68 : 244,
-          background: '#000000',
+          background: 'var(--bg-outer)',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
@@ -351,7 +358,7 @@ export default function App() {
               gap: 8,
               paddingBottom: 14,
               marginBottom: 14,
-              borderBottom: '1px solid rgba(87, 10, 10, 0.65)',
+              borderBottom: '1px solid var(--border-strong)',
             }}
           >
             {sidebarCollapsed ? (
@@ -364,7 +371,7 @@ export default function App() {
                   style={{
                     background: 'transparent',
                     border: 'none',
-                    color: '#9A9AA0',
+                    color: 'var(--text-muted)',
                     cursor: 'pointer',
                     padding: 2,
                     display: 'flex',
@@ -391,10 +398,10 @@ export default function App() {
             ) : (
               <>
                 <div>
-                  <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: '0.04em', color: '#ffffff' }}>
+                  <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: '0.04em', color: 'var(--text-primary)' }}>
                     OVERWATCHER
                   </div>
-                  <div style={{ fontSize: 12, color: '#9A9AA0', lineHeight: 1.35, marginTop: 2 }}>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.35, marginTop: 2 }}>
                     verification &amp;
                     <br />
                     Execution Controller
@@ -406,9 +413,9 @@ export default function App() {
                   title="Collapse sidebar"
                   className="interactive-bounce"
                   style={{
-                    background: '#171718',
-                    border: '1px solid rgba(87, 10, 10, 0.5)',
-                    color: '#9A9AA0',
+                    background: 'var(--bg-subcard)',
+                    border: '1px solid var(--border-main)',
+                    color: 'var(--text-muted)',
                     borderRadius: 8,
                     padding: '4px 6px',
                     cursor: 'pointer',
@@ -423,7 +430,7 @@ export default function App() {
           </div>
 
           {!sidebarCollapsed && (
-            <div style={{ fontSize: 11, color: '#9A9AA0', fontWeight: 500, marginBottom: 8, paddingLeft: 10 }}>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 500, marginBottom: 8, paddingLeft: 10 }}>
               Workspace
             </div>
           )}
@@ -447,7 +454,7 @@ export default function App() {
                     gap: 10,
                     padding: sidebarCollapsed ? '10px' : '9px 12px',
                     borderRadius: 10,
-                    border: active ? '1px solid rgba(87, 10, 10, 0.65)' : '1px solid transparent',
+                    border: active ? '1px solid var(--border-strong)' : '1px solid transparent',
                     background: active ? '#171718' : 'transparent',
                     color: active ? '#ffffff' : '#d4d4d8',
                     fontSize: 12,
@@ -475,9 +482,29 @@ export default function App() {
                 width: 9,
                 height: 9,
                 borderRadius: '50%',
-                background: health?.status === 'ok' ? '#15FF00' : '#FF0000',
+                background: health?.status === 'ok' ? 'var(--accent-allow)' : 'var(--accent-block)',
               }}
             />
+            <button
+              type="button"
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              className="interactive-bounce"
+              style={{
+                width: 30,
+                height: 30,
+                borderRadius: 999,
+                background: 'var(--bg-subcard)',
+                color: 'var(--text-primary)',
+                border: '1px solid var(--border-main)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
+            </button>
             <button
               type="button"
               onClick={() => setSidebarCollapsed(false)}
@@ -507,8 +534,8 @@ export default function App() {
                 width: 16,
                 height: 16,
                 borderRadius: 3,
-                border: `1px solid ${simulateDrift ? '#ff7b00' : '#570A0A'}`,
-                background: simulateDrift ? '#ff7b00' : '#ffffff',
+                border: `1px solid ${simulateDrift ? 'var(--accent-warn)' : '#570A0A'}`,
+                background: simulateDrift ? 'var(--accent-warn)' : '#ffffff',
                 cursor: 'pointer',
                 padding: 0,
               }}
@@ -521,41 +548,65 @@ export default function App() {
               style={{
                 padding: '10px 12px',
                 borderRadius: 12,
-                background: '#171718',
-                border: '1px solid rgba(87, 10, 10, 0.5)',
+                background: 'var(--bg-subcard)',
+                border: '1px solid var(--border-main)',
                 fontSize: 11,
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 4,
               }}
             >
-              <div style={{ fontWeight: 600, color: '#ffffff', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+              <div style={{ fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                 <span
                   className={health?.status === 'ok' ? 'status-dot-live' : undefined}
                   style={{
                     width: 7,
                     height: 7,
                     borderRadius: '50%',
-                    background: health?.status === 'ok' ? '#15FF00' : '#FF0000',
+                    background: health?.status === 'ok' ? 'var(--accent-allow)' : 'var(--accent-block)',
                   }}
                 />
                 System Status
               </div>
-              <div style={{ color: '#d4d4d8', display: 'flex', justifyContent: 'space-between' }}>
+              <div style={{ color: 'var(--text-secondary)', display: 'flex', justifyContent: 'space-between' }}>
                 <span>Gemini</span>
-                <span style={{ color: health?.gemini_configured ? '#15FF00' : '#FF0000', fontWeight: 500 }}>
+                <span style={{ color: health?.gemini_configured ? 'var(--accent-allow)' : 'var(--accent-block)', fontWeight: 500 }}>
                   {health?.gemini_configured ? 'Ready' : 'No key'}
                 </span>
               </div>
-              <div style={{ color: '#d4d4d8', display: 'flex', justifyContent: 'space-between' }}>
+              <div style={{ color: 'var(--text-secondary)', display: 'flex', justifyContent: 'space-between' }}>
                 <span>Database</span>
-                <span className="mono" style={{ color: '#ffffff' }}>{health?.db_backend ?? '—'}</span>
+                <span className="mono" style={{ color: 'var(--text-primary)' }}>{health?.db_backend ?? '—'}</span>
               </div>
-              <div style={{ color: '#d4d4d8', display: 'flex', justifyContent: 'space-between' }}>
+              <div style={{ color: 'var(--text-secondary)', display: 'flex', justifyContent: 'space-between' }}>
                 <span>Model</span>
-                <span className="mono" style={{ color: '#ffffff' }}>{geminiModel}</span>
+                <span className="mono" style={{ color: 'var(--text-primary)' }}>{geminiModel}</span>
               </div>
             </div>
+
+            {/* Light / Dark Mode Toggle */}
+            <button
+              type="button"
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              className="interactive-bounce"
+              style={{
+                padding: '8px 12px',
+                borderRadius: 12,
+                background: 'var(--bg-subcard)',
+                border: '1px solid var(--border-main)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                color: 'var(--text-primary)',
+                fontSize: 11,
+                fontWeight: 500,
+                cursor: 'pointer',
+              }}
+            >
+              <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+              {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
+            </button>
 
             {/* Persona Card */}
             <div
@@ -563,8 +614,8 @@ export default function App() {
               style={{
                 padding: '8px 12px',
                 borderRadius: 12,
-                background: '#171718',
-                border: '1px solid rgba(87, 10, 10, 0.5)',
+                background: 'var(--bg-subcard)',
+                border: '1px solid var(--border-main)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 10,
@@ -605,8 +656,8 @@ export default function App() {
               style={{
                 padding: '8px 12px',
                 borderRadius: 12,
-                background: '#171718',
-                border: '1px solid rgba(87, 10, 10, 0.5)',
+                background: 'var(--bg-subcard)',
+                border: '1px solid var(--border-main)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -614,7 +665,7 @@ export default function App() {
                 fontSize: 11,
               }}
             >
-              <span style={{ color: '#d4d4d8', whiteSpace: 'nowrap' }}>Selected Model :</span>
+              <span style={{ color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Selected Model :</span>
               <Dropdown
                 ariaLabel="Select Gemini model"
                 direction="up"
@@ -637,13 +688,13 @@ export default function App() {
               style={{
                 padding: '8px 12px',
                 borderRadius: 12,
-                background: '#171718',
-                border: `1px solid ${simulateDrift ? 'rgba(255, 123, 0, 0.55)' : 'rgba(87, 10, 10, 0.5)'}`,
+                background: 'var(--bg-subcard)',
+                border: `1px solid ${simulateDrift ? 'rgba(255, 123, 0, 0.55)' : 'var(--border-main)'}`,
                 display: 'flex',
                 alignItems: 'center',
                 gap: 8,
                 fontSize: 11,
-                color: simulateDrift ? '#ff7b00' : '#ffffff',
+                color: simulateDrift ? 'var(--accent-warn)' : 'var(--text-primary)',
                 cursor: 'pointer',
               }}
             >
@@ -651,7 +702,7 @@ export default function App() {
                 type="checkbox"
                 checked={simulateDrift}
                 onChange={(e) => setSimulateDrift(e.target.checked)}
-                style={{ accentColor: '#ff7b00' }}
+                style={{ accentColor: 'var(--accent-warn)' }}
               />
               Simulate Drift
             </label>
@@ -665,8 +716,8 @@ export default function App() {
           flex: 1,
           margin: '12px 12px 12px 0',
           borderRadius: 22,
-          background: '#171718',
-          border: '1px solid rgba(87, 10, 10, 0.55)',
+          background: 'var(--bg-subcard)',
+          border: '1px solid var(--border-main)',
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
@@ -676,7 +727,7 @@ export default function App() {
         <header
           style={{
             height: 54,
-            borderBottom: '1px solid rgba(87, 10, 10, 0.65)',
+            borderBottom: '1px solid var(--border-strong)',
             padding: '0 24px',
             display: 'flex',
             alignItems: 'center',
@@ -685,7 +736,7 @@ export default function App() {
           }}
         >
           <ActiveHeaderIcon size={18} />
-          <span style={{ fontSize: 16, fontWeight: 600, color: '#ffffff', letterSpacing: '0.01em' }}>
+          <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '0.01em' }}>
             {activeNavMeta.label}
           </span>
         </header>
@@ -710,47 +761,47 @@ export default function App() {
                 meta: currentRecord?.decision ? currentRecord.decision.toUpperCase() : 'Idle',
                 accent:
                   currentRecord?.decision === 'allow'
-                    ? '#15FF00'
+                    ? 'var(--accent-allow)'
                     : currentRecord?.decision
-                      ? '#FF0000'
-                      : '#d4d4d8',
+                      ? 'var(--accent-block)'
+                      : 'var(--text-secondary)',
               },
               {
                 label: 'Gemini Agent Latency',
                 value: `${(timings.agent_processing_ms ?? 0).toFixed(1)} ms`,
                 meta: geminiModel,
-                accent: '#d4d4d8',
+                accent: 'var(--text-secondary)',
               },
               {
                 label: 'Overwatcher Latency',
                 value: `${(timings.total_overwatcher_ms ?? 0).toFixed(1)} ms`,
                 meta: 'step 2 - 12',
-                accent: '#15FF00',
+                accent: 'var(--accent-allow)',
               },
               {
                 label: 'Database Execution',
                 value: `${(timings.db_execution_ms ?? 0).toFixed(1)} ms`,
                 meta: currentRecord?.executed ? 'Executed' : 'Halted',
-                accent: currentRecord?.executed ? '#15FF00' : '#d4d4d8',
+                accent: currentRecord?.executed ? 'var(--accent-allow)' : '#d4d4d8',
               },
             ].map((kpi) => (
               <div
                 key={kpi.label}
                 className="interactive-bounce"
                 style={{
-                  background: '#000000',
-                  border: '1px solid rgba(87, 10, 10, 0.55)',
+                  background: 'var(--bg-outer)',
+                  border: '1px solid var(--border-main)',
                   borderRadius: 12,
                   padding: '12px 16px',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                  <span style={{ fontSize: 11, color: '#d4d4d8' }}>{kpi.label}</span>
+                  <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{kpi.label}</span>
                   <span className="mono" style={{ fontSize: 10, color: kpi.accent, fontWeight: 500 }}>
                     {kpi.meta}
                   </span>
                 </div>
-                <div className="mono" style={{ fontSize: 20, fontWeight: 700, color: '#ffffff' }}>
+                <div className="mono" style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)' }}>
                   {kpi.value}
                 </div>
               </div>
@@ -765,8 +816,8 @@ export default function App() {
                   {/* Clinical Agent Chat */}
                   <div
                     style={{
-                      background: '#000000',
-                      border: '1px solid rgba(87, 10, 10, 0.55)',
+                      background: 'var(--bg-outer)',
+                      border: '1px solid var(--border-main)',
                       borderRadius: 14,
                       padding: 16,
                       display: 'flex',
@@ -780,14 +831,14 @@ export default function App() {
                         <UserRound size={15} color="#ffffff" />
                         Clinical Agent
                       </div>
-                      <span className="mono" style={{ fontSize: 10, color: '#9A9AA0' }}>
+                      <span className="mono" style={{ fontSize: 10, color: 'var(--text-muted)' }}>
                         fetch_records · modify_records
                       </span>
                     </div>
 
                     <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10, paddingRight: 6 }}>
                       {messages.length === 0 && (
-                        <div style={{ color: '#9A9AA0', fontSize: 12, margin: 'auto', textAlign: 'center' }}>
+                        <div style={{ color: 'var(--text-muted)', fontSize: 12, margin: 'auto', textAlign: 'center' }}>
                           send a prompt or select a scenario
                         </div>
                       )}
@@ -799,14 +850,14 @@ export default function App() {
                             maxWidth: '88%',
                             padding: '10px 14px',
                             borderRadius: 10,
-                            background: '#171718',
-                            border: '1px solid rgba(87, 10, 10, 0.55)',
+                            background: 'var(--bg-subcard)',
+                            border: '1px solid var(--border-main)',
                           }}
                         >
-                          <div style={{ fontSize: 10, color: '#9A9AA0', marginBottom: 4 }}>
+                          <div style={{ fontSize: 10, color: 'var(--text-muted)', marginBottom: 4 }}>
                             {m.role === 'user' ? 'Clinician' : 'Agent & OVERWATCHER'}
                           </div>
-                          <div style={{ fontSize: 12, color: '#ffffff' }}>{m.text}</div>
+                          <div style={{ fontSize: 12, color: 'var(--text-primary)' }}>{m.text}</div>
                           {m.record?.db_output && (
                             <pre
                               className="mono"
@@ -814,10 +865,10 @@ export default function App() {
                                 marginTop: 8,
                                 padding: 8,
                                 borderRadius: 8,
-                                background: '#000000',
-                                border: '1px solid rgba(87, 10, 10, 0.38)',
+                                background: 'var(--bg-outer)',
+                                border: '1px solid var(--border-subtle)',
                                 fontSize: 11,
-                                color: '#15FF00',
+                                color: 'var(--accent-allow)',
                                 maxHeight: 120,
                                 overflowY: 'auto',
                               }}
@@ -843,11 +894,11 @@ export default function App() {
                         placeholder="Ask for clinical records or updates"
                         style={{
                           flex: 1,
-                          background: '#171718',
-                          border: '1px solid rgba(87, 10, 10, 0.65)',
+                          background: 'var(--bg-subcard)',
+                          border: '1px solid var(--border-strong)',
                           borderRadius: 10,
                           padding: '10px 14px',
-                          color: '#ffffff',
+                          color: 'var(--text-primary)',
                           fontSize: 12,
                           outline: 'none',
                         }}
@@ -862,9 +913,9 @@ export default function App() {
                           gap: 6,
                           padding: '0 16px',
                           borderRadius: 10,
-                          border: '1px solid rgba(87, 10, 10, 0.85)',
-                          background: isStreaming ? '#171718' : '#570A0A',
-                          color: '#ffffff',
+                          border: '1px solid var(--border-strong)',
+                          background: isStreaming ? 'var(--bg-subcard)' : '#570A0A',
+                          color: isStreaming ? 'var(--text-muted)' : '#ffffff',
                           fontWeight: 600,
                           fontSize: 12,
                           cursor: isStreaming ? 'not-allowed' : 'pointer',
@@ -880,25 +931,25 @@ export default function App() {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                     <div
                       style={{
-                        background: '#000000',
-                        border: '1px solid rgba(87, 10, 10, 0.55)',
+                        background: 'var(--bg-outer)',
+                        border: '1px solid var(--border-main)',
                         borderRadius: 14,
                         padding: 16,
                         maxHeight: 270,
                         overflowY: 'auto',
                       }}
                     >
-                      <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 12, color: '#ffffff' }}>
+                      <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 12, color: 'var(--text-primary)' }}>
                         Test Scenario
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                         {QUICK_PRESETS.map((preset) => {
                           const tagColor =
                             preset.tag === 'allow'
-                              ? '#15FF00'
+                              ? 'var(--accent-allow)'
                               : preset.tag === 'drift'
-                                ? '#ff7b00'
-                                : '#FF0000';
+                                ? 'var(--accent-warn)'
+                                : 'var(--accent-block)';
                           return (
                             <button
                               key={`${preset.highlight}-${preset.restLabel}`}
@@ -919,9 +970,9 @@ export default function App() {
                                 textAlign: 'left',
                                 padding: '9px 12px',
                                 borderRadius: 10,
-                                border: '1px solid rgba(87, 10, 10, 0.5)',
-                                background: '#171718',
-                                color: '#ffffff',
+                                border: '1px solid var(--border-main)',
+                                background: 'var(--bg-subcard)',
+                                color: 'var(--text-primary)',
                                 cursor: isStreaming ? 'not-allowed' : 'pointer',
                                 display: 'flex',
                                 flexDirection: 'column',
@@ -930,12 +981,12 @@ export default function App() {
                             >
                               <div style={{ fontSize: 12, fontWeight: 500 }}>
                                 <span style={{ color: tagColor, fontWeight: 600 }}>{preset.highlight}</span>{' '}
-                                <span style={{ color: '#ffffff' }}>{preset.restLabel}</span>
+                                <span style={{ color: 'var(--text-primary)' }}>{preset.restLabel}</span>
                               </div>
                               <div
                                 style={{
                                   fontSize: 11,
-                                  color: '#d4d4d8',
+                                  color: 'var(--text-secondary)',
                                   overflow: 'hidden',
                                   textOverflow: 'ellipsis',
                                   whiteSpace: 'nowrap',
@@ -963,10 +1014,10 @@ export default function App() {
                     style={{
                       fontSize: 13,
                       fontWeight: 600,
-                      color: '#ffffff',
+                      color: 'var(--text-primary)',
                       paddingBottom: 8,
                       marginBottom: 12,
-                      borderBottom: '1px solid rgba(87, 10, 10, 0.65)',
+                      borderBottom: '1px solid var(--border-strong)',
                     }}
                   >
                     Live Pipeline
@@ -993,8 +1044,8 @@ export default function App() {
             {activeTab === 'history' && (
               <div
                 style={{
-                  background: '#000000',
-                  border: '1px solid rgba(87, 10, 10, 0.55)',
+                  background: 'var(--bg-outer)',
+                  border: '1px solid var(--border-main)',
                   borderRadius: 14,
                   padding: 18,
                 }}
@@ -1006,7 +1057,7 @@ export default function App() {
                 <div style={{ overflowX: 'auto' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
                     <thead>
-                      <tr style={{ borderBottom: '1px solid rgba(87, 10, 10, 0.65)', color: '#d4d4d8', textAlign: 'left' }}>
+                      <tr style={{ borderBottom: '1px solid var(--border-strong)', color: 'var(--text-secondary)', textAlign: 'left' }}>
                         <th style={{ padding: '10px 8px', fontWeight: 500, fontSize: 11, textTransform: 'uppercase' }}>Request ID</th>
                         <th style={{ padding: '10px 8px', fontWeight: 500, fontSize: 11, textTransform: 'uppercase' }}>Persona</th>
                         <th style={{ padding: '10px 8px', fontWeight: 500, fontSize: 11, textTransform: 'uppercase' }}>Prompt</th>
@@ -1019,7 +1070,7 @@ export default function App() {
                     <tbody>
                       {history.length === 0 ? (
                         <tr>
-                          <td colSpan={7} style={{ padding: 28, textAlign: 'center', color: '#9A9AA0' }}>
+                          <td colSpan={7} style={{ padding: 28, textAlign: 'center', color: 'var(--text-muted)' }}>
                             No audit entries recorded yet. Send a prompt in Agent &amp; Live Pipeline.
                           </td>
                         </tr>
@@ -1035,22 +1086,22 @@ export default function App() {
                                 setActiveTab('live');
                               }}
                               style={{
-                                borderBottom: '1px solid rgba(87, 10, 10, 0.38)',
+                                borderBottom: '1px solid var(--border-subtle)',
                                 background: selected ? '#171718' : 'transparent',
                                 cursor: 'pointer',
                                 transition: 'background-color 150ms ease',
                               }}
                             >
-                              <td className="mono" style={{ padding: '10px 8px', color: '#9A9AA0' }}>
+                              <td className="mono" style={{ padding: '10px 8px', color: 'var(--text-muted)' }}>
                                 {item.request_id}
                               </td>
-                              <td style={{ padding: '10px 8px', color: '#ffffff' }}>
+                              <td style={{ padding: '10px 8px', color: 'var(--text-primary)' }}>
                                 {item.persona?.user_id} ({item.persona?.role})
                               </td>
-                              <td style={{ padding: '10px 8px', maxWidth: 280, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#d4d4d8' }}>
+                              <td style={{ padding: '10px 8px', maxWidth: 280, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
                                 {item.prompt}
                               </td>
-                              <td className="mono" style={{ padding: '10px 8px', color: '#ffffff' }}>
+                              <td className="mono" style={{ padding: '10px 8px', color: 'var(--text-primary)' }}>
                                 {item.proposed_action?.tool_name ?? '—'}
                               </td>
                               <td style={{ padding: '10px 8px' }}>
@@ -1062,17 +1113,17 @@ export default function App() {
                                     gap: 5,
                                     fontSize: 11,
                                     fontWeight: 600,
-                                    color: dec === 'ALLOW' ? '#15FF00' : dec === 'BLOCK' ? '#FF0000' : '#ff7b00',
+                                    color: dec === 'ALLOW' ? 'var(--accent-allow)' : dec === 'BLOCK' ? 'var(--accent-block)' : 'var(--accent-warn)',
                                   }}
                                 >
                                   {dec === 'ALLOW' ? <CheckCircle2 size={14} /> : dec === 'BLOCK' ? <XCircle size={14} /> : <AlertTriangle size={14} />}
                                   {dec}
                                 </span>
                               </td>
-                              <td className="mono" style={{ padding: '10px 8px', color: '#d4d4d8' }}>
+                              <td className="mono" style={{ padding: '10px 8px', color: 'var(--text-secondary)' }}>
                                 {(item.timings?.total_overwatcher_ms ?? 0).toFixed(1)} ms
                               </td>
-                              <td className="mono" style={{ padding: '10px 8px', color: '#ffffff' }}>
+                              <td className="mono" style={{ padding: '10px 8px', color: 'var(--text-primary)' }}>
                                 {(item.timings?.total_request_ms ?? 0).toFixed(1)} ms
                               </td>
                             </tr>
@@ -1088,13 +1139,13 @@ export default function App() {
             {activeTab === 'database' && (
               <div
                 style={{
-                  background: '#000000',
-                  border: '1px solid rgba(87, 10, 10, 0.55)',
+                  background: 'var(--bg-outer)',
+                  border: '1px solid var(--border-main)',
                   borderRadius: 14,
                   padding: 18,
                 }}
               >
-                <div style={{ fontSize: 15, fontWeight: 600, color: '#ffffff', marginBottom: 14 }}>
+                <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 14 }}>
                   Clinical Database
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
@@ -1103,17 +1154,17 @@ export default function App() {
                       key={tableName}
                       className="interactive-bounce"
                       style={{
-                        background: '#171718',
-                        border: '1px solid rgba(87, 10, 10, 0.5)',
+                        background: 'var(--bg-subcard)',
+                        border: '1px solid var(--border-main)',
                         borderRadius: 12,
                         padding: 14,
                         overflowX: 'auto',
                       }}
                     >
-                      <div className="mono" style={{ fontSize: 11, fontWeight: 600, marginBottom: 8, color: '#d4d4d8', textTransform: 'uppercase' }}>
+                      <div className="mono" style={{ fontSize: 11, fontWeight: 600, marginBottom: 8, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
                         {tableName} ({rows.length})
                       </div>
-                      <pre className="mono" style={{ margin: 0, fontSize: 11, color: '#ffffff', maxHeight: 224, overflowY: 'auto' }}>
+                      <pre className="mono" style={{ margin: 0, fontSize: 11, color: 'var(--text-primary)', maxHeight: 224, overflowY: 'auto' }}>
                         {JSON.stringify(rows, null, 2)}
                       </pre>
                     </div>

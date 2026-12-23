@@ -21,8 +21,8 @@ function AccordionBox({ title, data, defaultOpen = false }: AccordionBoxProps) {
     <div
       className="interactive-bounce"
       style={{
-        background: '#171718',
-        border: '1px solid rgba(87, 10, 10, 0.5)',
+        background: 'var(--bg-subcard)',
+        border: '1px solid var(--border-main)',
         borderRadius: 10,
         overflow: 'hidden',
       }}
@@ -38,7 +38,7 @@ function AccordionBox({ title, data, defaultOpen = false }: AccordionBoxProps) {
           padding: '11px 14px',
           background: 'transparent',
           border: 'none',
-          color: '#ffffff',
+          color: 'var(--text-primary)',
           fontSize: 12,
           fontWeight: 500,
           cursor: 'pointer',
@@ -47,14 +47,14 @@ function AccordionBox({ title, data, defaultOpen = false }: AccordionBoxProps) {
       >
         <span>
           {title}{' '}
-          <span className="mono" style={{ color: '#9A9AA0', marginLeft: 4 }}>
+          <span className="mono" style={{ color: 'var(--text-muted)', marginLeft: 4 }}>
             {'{ }'}
           </span>
         </span>
         {open ? (
-          <ChevronDown size={14} color="#9A9AA0" />
+          <ChevronDown size={14} color="var(--text-muted)" />
         ) : (
-          <ChevronRight size={14} color="#9A9AA0" />
+          <ChevronRight size={14} color="var(--text-muted)" />
         )}
       </button>
 
@@ -62,7 +62,7 @@ function AccordionBox({ title, data, defaultOpen = false }: AccordionBoxProps) {
         <div
           style={{
             padding: '0 14px 12px 14px',
-            borderTop: '1px solid rgba(87, 10, 10, 0.35)',
+            borderTop: '1px solid var(--border-subtle)',
           }}
         >
           <pre
@@ -70,7 +70,7 @@ function AccordionBox({ title, data, defaultOpen = false }: AccordionBoxProps) {
             style={{
               margin: '10px 0 0 0',
               fontSize: 11,
-              color: '#d4d4d8',
+              color: 'var(--text-secondary)',
               whiteSpace: 'pre-wrap',
               wordBreak: 'break-word',
               maxHeight: 160,
@@ -97,8 +97,8 @@ export const ExecutionInspector: React.FC<ExecutionInspectorProps> = ({
   return (
     <div
       style={{
-        background: '#000000',
-        border: '1px solid rgba(87, 10, 10, 0.55)',
+        background: 'var(--bg-card)',
+        border: '1px solid var(--border-main)',
         borderRadius: 14,
         padding: 16,
         display: 'flex',
@@ -107,7 +107,7 @@ export const ExecutionInspector: React.FC<ExecutionInspectorProps> = ({
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 }}>
-        <div style={{ fontSize: 13, fontWeight: 600, color: '#ffffff' }}>
+        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
           Execution &amp; Verification Inspector
         </div>
         {selectedModule && activeStage ? (
@@ -117,15 +117,15 @@ export const ExecutionInspector: React.FC<ExecutionInspectorProps> = ({
               fontSize: 11,
               padding: '2px 8px',
               borderRadius: 6,
-              background: '#171718',
-              border: '1px solid rgba(87, 10, 10, 0.65)',
-              color: activeStage.status === 'completed' ? '#15FF00' : activeStage.status === 'blocked' ? '#FF0000' : '#9A9AA0',
+              background: 'var(--bg-subcard)',
+              border: '1px solid var(--border-strong)',
+              color: activeStage.status === 'completed' ? 'var(--accent-allow)' : activeStage.status === 'blocked' ? 'var(--accent-block)' : 'var(--text-muted)',
             }}
           >
             {selectedModule} · {activeStage.status}
           </span>
         ) : record ? (
-          <span className="mono" style={{ fontSize: 11, color: '#9A9AA0' }}>
+          <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
             {record.request_id}
           </span>
         ) : null}
