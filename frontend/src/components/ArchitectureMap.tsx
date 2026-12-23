@@ -20,43 +20,43 @@ interface ArchitectureMapProps {
 
 const STATUS_STYLE: Record<StageStatus, { border: string; bg: string; labelColor: string }> = {
   idle: {
-    border: 'rgba(226, 232, 240, 0.08)',
-    bg: '#13171e',
-    labelColor: '#64748b',
+    border: 'rgba(87, 10, 10, 0.55)',
+    bg: '#171718',
+    labelColor: '#9A9AA0',
   },
   running: {
-    border: 'rgba(56, 189, 248, 0.45)',
-    bg: '#151c26',
-    labelColor: '#38bdf8',
+    border: '#570A0A',
+    bg: '#231616',
+    labelColor: '#ffffff',
   },
   completed: {
-    border: 'rgba(16, 185, 129, 0.4)',
-    bg: '#121b1a',
-    labelColor: '#10b981',
+    border: 'rgba(21, 255, 0, 0.55)',
+    bg: '#0c1a0e',
+    labelColor: '#15FF00',
   },
   blocked: {
-    border: 'rgba(225, 29, 72, 0.45)',
-    bg: '#1d1419',
-    labelColor: '#e11d48',
+    border: 'rgba(255, 0, 0, 0.65)',
+    bg: '#1e090c',
+    labelColor: '#FF0000',
   },
   failed: {
-    border: 'rgba(225, 29, 72, 0.45)',
-    bg: '#1d1419',
-    labelColor: '#e11d48',
+    border: 'rgba(255, 0, 0, 0.65)',
+    bg: '#1e090c',
+    labelColor: '#FF0000',
   },
   skipped: {
-    border: 'rgba(226, 232, 240, 0.06)',
-    bg: '#0f1217',
-    labelColor: '#64748b',
+    border: 'rgba(87, 10, 10, 0.35)',
+    bg: '#0e0e0f',
+    labelColor: '#9A9AA0',
   },
 };
 
 function StatusIcon({ status }: { status: StageStatus }) {
-  if (status === 'running') return <Loader2 size={14} color="#38bdf8" className="icon-spin" />;
-  if (status === 'completed') return <CheckCircle2 size={14} color="#10b981" />;
-  if (status === 'blocked' || status === 'failed') return <XCircle size={14} color="#e11d48" />;
-  if (status === 'skipped') return <SkipForward size={14} color="#64748b" />;
-  return <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#334155', display: 'inline-block' }} />;
+  if (status === 'running') return <Loader2 size={14} color="#ffffff" className="icon-spin" />;
+  if (status === 'completed') return <CheckCircle2 size={14} color="#15FF00" />;
+  if (status === 'blocked' || status === 'failed') return <XCircle size={14} color="#FF0000" />;
+  if (status === 'skipped') return <SkipForward size={14} color="#9A9AA0" />;
+  return <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#570A0A', display: 'inline-block' }} />;
 }
 
 interface NodeCardProps {
@@ -87,17 +87,17 @@ function NodeCard({
     <button
       type="button"
       onClick={() => onSelect(moduleKey)}
+      className="interactive-bounce"
       style={{
         width: '100%',
         textAlign: 'left',
         padding: '8px 12px',
-        borderRadius: 8,
-        border: `1px solid ${selected ? '#e5e9f0' : palette.border}`,
+        borderRadius: 10,
+        border: `1px solid ${selected ? '#ffffff' : palette.border}`,
         borderStyle: status === 'skipped' ? 'dashed' : 'solid',
         background: palette.bg,
-        color: '#e5e9f0',
+        color: '#ffffff',
         cursor: 'pointer',
-        transition: 'border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1)',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -113,11 +113,11 @@ function NodeCard({
           <StatusIcon status={status} />
         </div>
       </div>
-      <div style={{ fontSize: 12, fontWeight: 500, marginTop: 4, color: status === 'skipped' ? '#64748b' : '#e5e9f0' }}>
+      <div style={{ fontSize: 12, fontWeight: 500, marginTop: 4, color: status === 'skipped' ? '#9A9AA0' : '#ffffff' }}>
         {title}
       </div>
       {subtitle && (
-        <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>{subtitle}</div>
+        <div style={{ fontSize: 11, color: '#9A9AA0', marginTop: 2 }}>{subtitle}</div>
       )}
       {children}
     </button>
@@ -136,14 +136,14 @@ export const ArchitectureMap: React.FC<ArchitectureMapProps> = ({
   const isStepUp = decisionUpper === 'STEP_UP_VERIFICATION';
   const isHuman = decisionUpper === 'HUMAN_APPROVAL';
 
-  const decisionColor = isAllow ? '#10b981' : isBlock ? '#e11d48' : '#d97706';
+  const decisionColor = isAllow ? '#15FF00' : isBlock ? '#FF0000' : '#ff7b00';
 
   return (
     <div
       style={{
-        background: '#13171e',
-        border: '1px solid rgba(226, 232, 240, 0.08)',
-        borderRadius: 12,
+        background: '#000000',
+        border: '1px solid rgba(87, 10, 10, 0.55)',
+        borderRadius: 14,
         padding: 16,
         overflowX: 'auto',
         flexShrink: 0,
@@ -151,12 +151,12 @@ export const ArchitectureMap: React.FC<ArchitectureMapProps> = ({
       }}
     >
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
         <div>
-          <div style={{ fontSize: 14, fontWeight: 600, color: '#e5e9f0' }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: '#ffffff' }}>
             Verification &amp; execution pipeline
           </div>
-          <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
+          <div style={{ fontSize: 11, color: '#9A9AA0', marginTop: 2 }}>
             Select any module to inspect its verification payload
           </div>
         </div>
@@ -168,19 +168,19 @@ export const ArchitectureMap: React.FC<ArchitectureMapProps> = ({
               alignItems: 'center',
               gap: 8,
               padding: '4px 12px',
-              borderRadius: 6,
+              borderRadius: 8,
               fontSize: 12,
-              fontWeight: 500,
+              fontWeight: 600,
               color: decisionColor,
-              border: `1px solid ${decisionColor}44`,
-              background: '#0f1217',
+              border: `1px solid ${decisionColor}66`,
+              background: '#171718',
             }}
           >
             {isAllow ? <ShieldCheck size={14} /> : <ShieldAlert size={14} />}
             <span className="mono">{decisionUpper}</span>
           </div>
         ) : (
-          <div style={{ fontSize: 12, color: '#64748b' }}>
+          <div className="mono" style={{ fontSize: 11, color: '#9A9AA0' }}>
             Idle
           </div>
         )}
@@ -198,17 +198,17 @@ export const ArchitectureMap: React.FC<ArchitectureMapProps> = ({
       >
         {/* Stage 1 */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ fontSize: 11, fontWeight: 500, color: '#64748b' }}>
+          <div style={{ fontSize: 11, fontWeight: 500, color: '#9A9AA0' }}>
             Stage 1 · Entry &amp; API
           </div>
           <div
             style={{
               padding: '8px 12px',
-              borderRadius: 8,
-              border: '1px solid rgba(226, 232, 240, 0.08)',
-              background: '#0f1217',
+              borderRadius: 10,
+              border: '1px solid rgba(87, 10, 10, 0.5)',
+              background: '#171718',
               fontSize: 12,
-              color: '#94a3b8',
+              color: '#d4d4d8',
             }}
           >
             Clinician / Gemini agent
@@ -226,7 +226,7 @@ export const ArchitectureMap: React.FC<ArchitectureMapProps> = ({
 
         {/* Stage 2 */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ fontSize: 11, fontWeight: 500, color: '#64748b' }}>
+          <div style={{ fontSize: 11, fontWeight: 500, color: '#9A9AA0' }}>
             Stage 2 · Parsing &amp; Identity
           </div>
           <NodeCard
@@ -251,7 +251,7 @@ export const ArchitectureMap: React.FC<ArchitectureMapProps> = ({
 
         {/* Stage 3 */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ fontSize: 11, fontWeight: 500, color: '#64748b' }}>
+          <div style={{ fontSize: 11, fontWeight: 500, color: '#9A9AA0' }}>
             Stage 3 · Detection &amp; Analysis
           </div>
           <NodeCard
@@ -298,7 +298,7 @@ export const ArchitectureMap: React.FC<ArchitectureMapProps> = ({
 
         {/* Stage 4 */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ fontSize: 11, fontWeight: 500, color: '#64748b' }}>
+          <div style={{ fontSize: 11, fontWeight: 500, color: '#9A9AA0' }}>
             Stage 4 · Policy Gate
           </div>
           <NodeCard
@@ -314,28 +314,28 @@ export const ArchitectureMap: React.FC<ArchitectureMapProps> = ({
           <div
             style={{
               padding: 12,
-              borderRadius: 8,
-              border: '1px solid rgba(226, 232, 240, 0.08)',
-              background: '#0f1217',
+              borderRadius: 10,
+              border: '1px solid rgba(87, 10, 10, 0.5)',
+              background: '#171718',
               display: 'flex',
               flexDirection: 'column',
               gap: 8,
               fontSize: 11,
             }}
           >
-            <div style={{ color: isAllow ? '#10b981' : '#64748b', fontWeight: isAllow ? 500 : 400, display: 'flex', justifyContent: 'space-between' }}>
+            <div style={{ color: isAllow ? '#15FF00' : '#9A9AA0', fontWeight: isAllow ? 600 : 400, display: 'flex', justifyContent: 'space-between' }}>
               <span className="mono">ALLOW</span>
               <span>UEG</span>
             </div>
-            <div style={{ color: isStepUp ? '#d97706' : '#64748b', fontWeight: isStepUp ? 500 : 400, display: 'flex', justifyContent: 'space-between' }}>
+            <div style={{ color: isStepUp ? '#ff7b00' : '#9A9AA0', fontWeight: isStepUp ? 600 : 400, display: 'flex', justifyContent: 'space-between' }}>
               <span className="mono">STEP_UP</span>
               <span>Audit</span>
             </div>
-            <div style={{ color: isHuman ? '#d97706' : '#64748b', fontWeight: isHuman ? 500 : 400, display: 'flex', justifyContent: 'space-between' }}>
+            <div style={{ color: isHuman ? '#ff7b00' : '#9A9AA0', fontWeight: isHuman ? 600 : 400, display: 'flex', justifyContent: 'space-between' }}>
               <span className="mono">HUMAN_APPROVAL</span>
               <span>Audit</span>
             </div>
-            <div style={{ color: isBlock ? '#e11d48' : '#64748b', fontWeight: isBlock ? 500 : 400, display: 'flex', justifyContent: 'space-between' }}>
+            <div style={{ color: isBlock ? '#FF0000' : '#9A9AA0', fontWeight: isBlock ? 600 : 400, display: 'flex', justifyContent: 'space-between' }}>
               <span className="mono">BLOCK</span>
               <span>Halt</span>
             </div>
@@ -345,15 +345,15 @@ export const ArchitectureMap: React.FC<ArchitectureMapProps> = ({
         {/* Stage 5 & Stage 6 */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ fontSize: 11, fontWeight: 500, color: '#64748b' }}>
+            <div style={{ fontSize: 11, fontWeight: 500, color: '#9A9AA0' }}>
               Stage 5 · Universal Execution Guard
             </div>
             <div
               style={{
-                border: '1px dashed rgba(226, 232, 240, 0.14)',
-                borderRadius: 8,
+                border: '1px dashed rgba(87, 10, 10, 0.65)',
+                borderRadius: 10,
                 padding: 8,
-                background: '#0f1217',
+                background: '#0c0c0d',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 8,
@@ -374,10 +374,10 @@ export const ArchitectureMap: React.FC<ArchitectureMapProps> = ({
                       style={{
                         fontSize: 11,
                         padding: '4px 8px',
-                        borderRadius: 4,
-                        background: '#0c0e12',
-                        border: '1px solid rgba(226, 232, 240, 0.06)',
-                        color: '#94a3b8',
+                        borderRadius: 6,
+                        background: '#000000',
+                        border: '1px solid rgba(87, 10, 10, 0.4)',
+                        color: '#d4d4d8',
                       }}
                     >
                       {sub}
@@ -399,7 +399,7 @@ export const ArchitectureMap: React.FC<ArchitectureMapProps> = ({
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ fontSize: 11, fontWeight: 500, color: '#64748b' }}>
+            <div style={{ fontSize: 11, fontWeight: 500, color: '#9A9AA0' }}>
               Stage 6 · Audit &amp; Trust Update
             </div>
             <NodeCard
@@ -417,7 +417,7 @@ export const ArchitectureMap: React.FC<ArchitectureMapProps> = ({
         {/* Terminal Target */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ fontSize: 11, fontWeight: 500, color: '#64748b' }}>
+            <div style={{ fontSize: 11, fontWeight: 500, color: '#9A9AA0' }}>
               Terminal Target
             </div>
             <NodeCard
@@ -429,11 +429,11 @@ export const ArchitectureMap: React.FC<ArchitectureMapProps> = ({
               selected={selectedModule === 'db_execution'}
               onSelect={onSelectModule}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, fontSize: 11, color: '#94a3b8' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, fontSize: 11, color: '#d4d4d8' }}>
                 {stages['db_execution']?.status === 'skipped' ? (
-                  <Lock size={14} color="#e11d48" />
+                  <Lock size={14} color="#FF0000" />
                 ) : (
-                  <Database size={14} color="#94a3b8" />
+                  <Database size={14} color="#9A9AA0" />
                 )}
                 <span>SQLite Clinical DB</span>
               </div>
@@ -443,20 +443,20 @@ export const ArchitectureMap: React.FC<ArchitectureMapProps> = ({
           <div
             style={{
               padding: 12,
-              borderRadius: 8,
-              border: '1px solid rgba(226, 232, 240, 0.08)',
-              background: '#0f1217',
+              borderRadius: 10,
+              border: '1px solid rgba(87, 10, 10, 0.5)',
+              background: '#171718',
               display: 'flex',
               alignItems: 'center',
               gap: 8,
               fontSize: 11,
-              color: '#94a3b8',
+              color: '#d4d4d8',
             }}
           >
-            <Database size={14} color="#10b981" />
+            <Database size={14} color="#15FF00" />
             <div>
-              <div style={{ fontWeight: 500, color: '#e5e9f0' }}>Audit Storage</div>
-              <div>Hash-chained DB</div>
+              <div style={{ fontWeight: 500, color: '#ffffff' }}>Audit Storage</div>
+              <div style={{ color: '#9A9AA0' }}>Hash-chained DB</div>
             </div>
           </div>
         </div>
