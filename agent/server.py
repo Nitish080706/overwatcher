@@ -39,9 +39,14 @@ for p in (str(_ROOT), str(_OVERWATCHER_PKG_ROOT)):
 
 from overwatcher.config import get_settings as get_ow_settings
 from overwatcher.models import (
+    AnomalyResult,
+    ConsistencyResult,
     OverwatcherRequest,
     OverwatcherResponse,
     PolicyDecision,
+    PolicyResult,
+    PromptInjectionResult,
+    RiskScore,
 )
 from overwatcher.modules.execution_guard.schemas import GuardDecision, GuardResult
 
@@ -371,6 +376,126 @@ async def _run_instrumented_pipeline(
         result=identity_ctx.model_dump(mode="json"),
     )
     await asyncio.sleep(0)
+
+    # Immediate command block if identity is unverified or device is untrusted
+    if id_status == "blocked":
+        block_reasons: list[str] = []
+        if not identity_ctx.identity_verified:
+            block_reasons.append("Identity verification failed (invalid or forged JWT token)")
+        if not identity_ctx.device_trusted:
+            block_reasons.append(f"Untrusted or unauthorized device: {ow_request.device_id}")
+
+        skip_reason = {"reason": f"Halted at Step 3: {'; '.join(block_reasons)}"}
+        for mod_name, step_num in (
+            ("prompt_injection", 4),
+            ("risk_scoring", 5),
+            ("consistency_checker", 6),
+            ("trust_memory", 7),
+            ("behavior_analyzer", 8),
+            ("policy_engine", 9),
+            ("ueg_verifier", 10),
+            ("db_execution", 99),
+            ("execution_monitor", 11),
+        ):
+            yield stage_msg(mod_name, step_num, "skipped", duration_ms=0.0, result=skip_reason)
+        await asyncio.sleep(0)
+
+        trust_profile = _pipeline._trust_memory.get_trust_profile(action.agent_id)
+        policy_result = PolicyResult(
+            decision=PolicyDecision.BLOCK,
+            rule_fired="R1_IDENTITY_DEVICE_BLOCK",
+            risk_score=1.0,
+            trust_score=trust_profile.trust_score,
+            anomaly_score=0.0,
+            is_consistent=True,
+            reasons=block_reasons,
+        )
+        auth_response = OverwatcherResponse(
+            session_id=ow_request.session_id,
+            agent_id=action.agent_id,
+            decision=PolicyDecision.BLOCK,
+            policy_result=policy_result,
+            parsed_intent=parsed_intent,
+            prompt_injection_result=PromptInjectionResult(is_injection=False),
+            consistency_result=ConsistencyResult(is_consistent=True),
+            risk_score=RiskScore(
+                reversibility=0.0,
+                sensitivity=0.0,
+                urgency_modifier=0.0,
+                composite_score=1.0,
+            ),
+            trust_profile=trust_profile,
+            anomaly_result=AnomalyResult(anomaly_score=0.0, is_anomalous=False, sequence_length=0),
+            audit_entry_id="",
+            timestamp=datetime.now(timezone.utc),
+        )
+
+        yield stage_msg("audit_logger", 12, "running")
+        await asyncio.sleep(0)
+        t0 = time.perf_counter()
+        audit_id = _pipeline._audit.log(
+            response=auth_response,
+            clinician_id=identity_ctx.user_id,
+            raw_request=ow_request.raw_request,
+        )
+        auth_response.audit_entry_id = audit_id
+        _pipeline._trust_memory.increment_violation(action.agent_id)
+        _pipeline._trust_memory.penalize(action.agent_id, multiplier=2.0)
+        timings["audit_logger_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
+
+        yield stage_msg(
+            "audit_logger",
+            12,
+            "completed",
+            duration_ms=timings["audit_logger_ms"],
+            result={
+                "audit_entry_id": audit_id,
+                "db_backend": _DB_BACKEND,
+                "hash_chained": True,
+            },
+        )
+
+        timings["db_execution_ms"] = 0.0
+        timings["total_overwatcher_ms"] = round(
+            sum(
+                timings.get(k, 0.0)
+                for k in ("intent_parser_ms", "identity_verifier_ms", "audit_logger_ms")
+            ),
+            3,
+        )
+        timings["framework_wall_ms"] = round((time.perf_counter() - t_step2_start) * 1000.0, 3)
+        timings["total_request_ms"] = round((time.perf_counter() - t_total_start) * 1000.0, 3)
+
+        guard_result = GuardResult(
+            decision=GuardDecision.BLOCK,
+            reasons=block_reasons,
+            executed=False,
+        )
+        updated_trust = _pipeline._trust_memory.get_trust_profile(action.agent_id)
+        summary_record = {
+            "request_id": request_id,
+            "session_id": session_id,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "prompt": req.prompt,
+            "persona": persona_info,
+            "proposed_action": {
+                "tool_name": proposal.tool_name,
+                "parameters": proposal.parameters,
+                "model": proposal.model,
+                "overwatcher_action": action.model_dump(mode="json"),
+            },
+            "decision": PolicyDecision.BLOCK.value,
+            "guard_decision": guard_result.decision.value,
+            "executed": False,
+            "auth_response": auth_response.model_dump(mode="json"),
+            "guard_result": guard_result.model_dump(mode="json"),
+            "db_output": None,
+            "updated_trust_profile": updated_trust.model_dump(mode="json"),
+            "timings": timings,
+        }
+        _save_history_record(summary_record)
+        yield _sse_event("final_result", summary_record)
+        return
 
     # ── Step 4: Prompt Injection Detector ──────────────────────────────────
     yield stage_msg("prompt_injection", 4, "running")
