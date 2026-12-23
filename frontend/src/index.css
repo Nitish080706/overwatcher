@@ -1,5 +1,7 @@
 * {
   box-sizing: border-box;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 :root {
@@ -47,18 +49,7 @@ body,
 }
 
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: var(--bg-black);
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(87, 10, 10, 0.7);
-  border-radius: 999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #570A0A;
+  display: none;
 }
 
 @keyframes spin {

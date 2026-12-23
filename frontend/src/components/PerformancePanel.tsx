@@ -1,6 +1,7 @@
 import React from 'react';
 import { Activity, Play, Clock } from 'lucide-react';
 import { BenchmarkResponse, TimingsBreakdown } from '../types';
+import { Dropdown } from './Dropdown';
 
 interface PerformancePanelProps {
   timings: TimingsBreakdown;
@@ -143,25 +144,27 @@ export const PerformancePanel: React.FC<PerformancePanelProps> = ({
                   />
                   Include Gemini
                 </label>
-                <select
-                  value={iterations}
-                  onChange={(e) => setIterations(Number(e.target.value))}
-                  style={{
+                <Dropdown
+                  ariaLabel="Benchmark iterations"
+                  direction="down"
+                  align="right"
+                  menuMinWidth={110}
+                  value={String(iterations)}
+                  onChange={(val) => setIterations(Number(val))}
+                  triggerStyle={{
                     background: '#570A0A',
-                    border: 'none',
-                    color: '#ffffff',
                     borderRadius: 6,
                     padding: '4px 10px',
                     fontSize: 11,
                     fontWeight: 600,
                     textTransform: 'uppercase',
-                    cursor: 'pointer',
                   }}
-                >
-                  <option value={3}>3 RUNS</option>
-                  <option value={5}>5 RUNS</option>
-                  <option value={10}>10 RUNS</option>
-                </select>
+                  options={[
+                    { value: '3', label: '3 RUNS' },
+                    { value: '5', label: '5 RUNS' },
+                    { value: '10', label: '10 RUNS' },
+                  ]}
+                />
                 <button
                   type="button"
                   disabled={benchmarkLoading}

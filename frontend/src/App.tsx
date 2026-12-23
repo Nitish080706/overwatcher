@@ -15,6 +15,7 @@ import {
 import { ArchitectureMap } from './components/ArchitectureMap';
 import { PerformancePanel } from './components/PerformancePanel';
 import { ExecutionInspector } from './components/ExecutionInspector';
+import { Dropdown } from './components/Dropdown';
 import {
   BenchmarkResponse,
   ChatMessage,
@@ -584,34 +585,18 @@ export default function App() {
               >
                 <UserRound size={16} />
               </div>
-              <select
+              <Dropdown
+                ariaLabel="Select persona"
+                direction="up"
+                menuMinWidth={240}
                 value={selectedPersona}
-                onChange={(e) => setSelectedPersona(e.target.value)}
-                aria-label="Select persona"
-                style={{
-                  flex: 1,
-                  minWidth: 0,
-                  background: 'transparent',
-                  border: 'none',
-                  color: '#ffffff',
-                  fontSize: 11,
-                  fontWeight: 500,
-                  outline: 'none',
-                  cursor: 'pointer',
-                }}
-              >
-                {Object.values(personas).length > 0 ? (
-                  Object.values(personas).map((p) => (
-                    <option key={p.key} value={p.key} style={{ background: '#171718', color: '#ffffff' }}>
-                      {p.label}
-                    </option>
-                  ))
-                ) : (
-                  <option value="doctor" style={{ background: '#171718', color: '#ffffff' }}>
-                    Doctor (Trusted Device)
-                  </option>
-                )}
-              </select>
+                onChange={setSelectedPersona}
+                options={
+                  Object.values(personas).length > 0
+                    ? Object.values(personas).map((p) => ({ value: p.key, label: p.label }))
+                    : [{ value: 'doctor', label: 'Doctor (Trusted Device)' }]
+                }
+              />
             </div>
 
             {/* Model Selector Card */}
@@ -630,33 +615,20 @@ export default function App() {
               }}
             >
               <span style={{ color: '#d4d4d8', whiteSpace: 'nowrap' }}>Selected Model :</span>
-              <select
+              <Dropdown
+                ariaLabel="Select Gemini model"
+                direction="up"
+                align="right"
+                mono
+                menuMinWidth={175}
                 value={geminiModel}
-                onChange={(e) => setGeminiModel(e.target.value)}
-                aria-label="Select Gemini model"
-                className="mono"
-                style={{
-                  flex: 1,
-                  minWidth: 0,
-                  background: 'transparent',
-                  border: 'none',
-                  color: '#ffffff',
-                  fontSize: 11,
-                  outline: 'none',
-                  cursor: 'pointer',
-                  textAlign: 'right',
-                }}
-              >
-                <option value="gemini-2.5-flash" style={{ background: '#171718', color: '#ffffff' }}>
-                  gemini-2.5-flash
-                </option>
-                <option value="gemini-2.5-pro" style={{ background: '#171718', color: '#ffffff' }}>
-                  gemini-2.5-pro
-                </option>
-                <option value="gemini-2.0-flash" style={{ background: '#171718', color: '#ffffff' }}>
-                  gemini-2.0-flash
-                </option>
-              </select>
+                onChange={setGeminiModel}
+                options={[
+                  { value: 'gemini-2.5-flash', label: 'gemini-2.5-flash' },
+                  { value: 'gemini-2.5-pro', label: 'gemini-2.5-pro' },
+                  { value: 'gemini-2.0-flash', label: 'gemini-2.0-flash' },
+                ]}
+              />
             </div>
 
             {/* Simulate Drift Toggle Card */}
