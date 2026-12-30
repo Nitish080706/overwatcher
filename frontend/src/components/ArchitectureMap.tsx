@@ -259,10 +259,68 @@ export const ArchitectureMap: React.FC<ArchitectureMapProps> = ({
             moduleKey="prompt_injection"
             stepLabel="Step 4"
             title="Prompt Injection Detector"
+            subtitle="Parallel · Majority Vote (≥2/3)"
             stage={stages['prompt_injection']}
             selected={selectedModule === 'prompt_injection'}
             onSelect={onSelectModule}
-          />
+          >
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4, marginTop: 8 }}>
+              {[
+                { key: 'regex', label: '1. Regex' },
+                { key: 'ml', label: '2. ML' },
+                { key: 'semantic', label: '3. Semantic' },
+              ].map((sub) => {
+                const piRes = stages['prompt_injection']?.verification_result as
+                  | { detection_method?: string; stage_votes?: Record<string, boolean> }
+                  | undefined;
+                const stageVotes = piRes?.stage_votes;
+                const hasVote = stageVotes && typeof stageVotes[sub.key] === 'boolean';
+                const stoppedEarly = Boolean(stageVotes && !hasVote && sub.key === 'semantic');
+                const votedYes = hasVote
+                  ? Boolean(stageVotes[sub.key])
+                  : String(piRes?.detection_method ?? '').includes(sub.key);
+                const voteLabel = hasVote ? (votedYes ? 'YES' : 'NO') : stoppedEarly ? 'STOPPED' : '—';
+                return (
+                  <div
+                    key={sub.key}
+                    style={{
+                      fontSize: 10,
+                      padding: '4px 5px',
+                      borderRadius: 6,
+                      background: hasVote
+                        ? votedYes
+                          ? 'var(--bg-stage-block)'
+                          : 'var(--bg-stage-allow)'
+                        : 'var(--bg-card)',
+                      border: `1px solid ${
+                        hasVote
+                          ? votedYes
+                            ? 'var(--accent-block)'
+                            : 'var(--accent-allow)'
+                          : 'var(--border-subtle)'
+                      }`,
+                      color: hasVote
+                        ? votedYes
+                          ? 'var(--accent-block)'
+                          : 'var(--accent-allow)'
+                        : 'var(--text-secondary)',
+                      textAlign: 'center',
+                      fontWeight: hasVote ? 600 : 400,
+                      whiteSpace: 'nowrap',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 1,
+                    }}
+                  >
+                    <span>{sub.label}</span>
+                    <span className="mono" style={{ fontSize: 9 }}>
+                      {voteLabel}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </NodeCard>
           <NodeCard
             moduleKey="risk_scoring"
             stepLabel="Step 5"

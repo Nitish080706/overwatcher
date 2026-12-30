@@ -114,11 +114,12 @@ class ConsistencyResult(BaseModel):
 
 
 class PromptInjectionResult(BaseModel):
-    """Output of the two-stage Prompt Injection Detector."""
+    """Output of the three-stage Prompt Injection Detector."""
     is_injection: bool
-    detection_method: str = "none"  # "regex" | "ml" | "none"
+    detection_method: str = "none"  # "majority_vote(...)" | "none"
     confidence: float = Field(ge=0.0, le=1.0, default=1.0)
     reason: str = ""
+    stage_votes: dict[str, bool] = Field(default_factory=dict)
 
 
 class TrustProfile(BaseModel):

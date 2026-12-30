@@ -243,7 +243,7 @@ class IntentParser:
 
     def _sign_intent(self, intent: ParsedIntent) -> str:
         """
-        HMAC-SHA256 sign the intent payload using the app secret key.
+        Keyed BLAKE2b sign the intent payload using the app secret key.
         This signature is verified by the Consistency Checker to ensure
         the golden intent was not tampered with by a prompt injection.
         """
@@ -256,9 +256,6 @@ class IntentParser:
             "urgency":     intent.urgency.value,
         }, sort_keys=True)
 
-        sig = hmac.new(
-            settings.secret_key.encode(),
-            payload.encode(),
-            hashlib.sha256,
-        ).hexdigest()
-        return sig
+        raw_key = settings.secret_key.encode()
+        key = raw_key if len(raw_key) <= 64 else hashlib.blake2b(raw_key, digest_size=32).digest()
+        return hashlib.blake2b(payload.encode(), key=key, digest_size=32).hexdigest()

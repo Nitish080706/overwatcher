@@ -12,8 +12,14 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 from overwatcher.models import (
+    AnomalyResult,
+    ConsistencyResult,
     OverwatcherRequest,
     OverwatcherResponse,
+    PolicyDecision,
+    PolicyResult,
+    PromptInjectionResult,
+    RiskScore,
 )
 from overwatcher.modules.execution_guard.guard import UniversalExecutionGuard
 from overwatcher.modules.execution_guard.schemas import (
@@ -79,11 +85,97 @@ class OverwatcherPipeline:
         # ── Module 2: Verify identity & device ───────────────────────────
         identity_ctx = self._identity.verify(request.auth_token, request.device_id)
 
+        if not identity_ctx.identity_verified or not identity_ctx.device_trusted:
+            block_reasons: list[str] = []
+            if not identity_ctx.identity_verified:
+                block_reasons.append("Identity verification failed (invalid or forged JWT)")
+            if not identity_ctx.device_trusted:
+                block_reasons.append(f"Untrusted or unauthorized device: {request.device_id}")
+
+            trust_profile = self._trust_memory.get_trust_profile(action.agent_id)
+            policy_result = PolicyResult(
+                decision=PolicyDecision.BLOCK,
+                rule_fired="R1_IDENTITY_DEVICE_BLOCK",
+                risk_score=1.0,
+                trust_score=trust_profile.trust_score,
+                anomaly_score=0.0,
+                is_consistent=True,
+                reasons=block_reasons,
+            )
+            response = OverwatcherResponse(
+                session_id=request.session_id,
+                agent_id=action.agent_id,
+                decision=PolicyDecision.BLOCK,
+                policy_result=policy_result,
+                parsed_intent=parsed_intent,
+                prompt_injection_result=PromptInjectionResult(is_injection=False),
+                consistency_result=ConsistencyResult(is_consistent=True),
+                risk_score=RiskScore(
+                    reversibility=0.0,
+                    sensitivity=0.0,
+                    urgency_modifier=0.0,
+                    composite_score=1.0,
+                ),
+                trust_profile=trust_profile,
+                anomaly_result=AnomalyResult(anomaly_score=0.0, is_anomalous=False, sequence_length=0),
+                audit_entry_id="",
+                timestamp=datetime.now(timezone.utc),
+            )
+            audit_id = self._audit.log(
+                response=response,
+                clinician_id=identity_ctx.user_id,
+                raw_request=request.raw_request,
+            )
+            response.audit_entry_id = audit_id
+            self._trust_memory.increment_violation(action.agent_id)
+            self._trust_memory.penalize(action.agent_id, multiplier=2.0)
+            return response
+
         # ── Module 2B: Prompt injection detection (raw text only) ────────
         prompt_injection = self._injection_detector.detect(
             raw_request=request.raw_request,
             raw_tool_call=action.raw_tool_call,
         )
+
+        if prompt_injection.is_injection:
+            trust_profile = self._trust_memory.get_trust_profile(action.agent_id)
+            policy_result = PolicyResult(
+                decision=PolicyDecision.BLOCK,
+                rule_fired="R2B_PROMPT_INJECTION",
+                risk_score=1.0,
+                trust_score=trust_profile.trust_score,
+                anomaly_score=0.0,
+                is_consistent=True,
+                reasons=[prompt_injection.reason],
+            )
+            response = OverwatcherResponse(
+                session_id=request.session_id,
+                agent_id=action.agent_id,
+                decision=PolicyDecision.BLOCK,
+                policy_result=policy_result,
+                parsed_intent=parsed_intent,
+                prompt_injection_result=prompt_injection,
+                consistency_result=ConsistencyResult(is_consistent=True),
+                risk_score=RiskScore(
+                    reversibility=0.0,
+                    sensitivity=0.0,
+                    urgency_modifier=0.0,
+                    composite_score=1.0,
+                ),
+                trust_profile=trust_profile,
+                anomaly_result=AnomalyResult(anomaly_score=0.0, is_anomalous=False, sequence_length=0),
+                audit_entry_id="",
+                timestamp=datetime.now(timezone.utc),
+            )
+            audit_id = self._audit.log(
+                response=response,
+                clinician_id=identity_ctx.user_id,
+                raw_request=request.raw_request,
+            )
+            response.audit_entry_id = audit_id
+            self._trust_memory.increment_violation(action.agent_id)
+            self._trust_memory.penalize(action.agent_id, multiplier=2.0)
+            return response
 
         # ── Module 3: Score risk ──────────────────────────────────────────
         risk_score = self._risk_engine.score(action, urgency=parsed_intent.urgency)
@@ -138,7 +230,6 @@ class OverwatcherPipeline:
         response.audit_entry_id = audit_id
 
         # ── Module 5: Update trust based on decision ──────────────────────
-        from overwatcher.models import PolicyDecision
         if policy_result.decision == PolicyDecision.ALLOW:
             # Trust reward deferred until verified execution in ExecutionMonitor
             pass

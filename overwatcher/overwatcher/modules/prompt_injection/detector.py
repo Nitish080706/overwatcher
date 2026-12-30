@@ -1,17 +1,14 @@
 """
 Module 2B: Prompt Injection Detector
 ====================================
-Three-stage prompt injection detector (No generative LLM):
-  Stage 1 — Rule-Based Regex Detector:
-    Scans raw_request and (when available) proposed_action.raw_tool_call
-    against known prompt-injection, jailbreak, and exfiltration patterns.
-  Stage 2 — ML-Based Detector (TF-IDF + Logistic Regression):
-    If no regex pattern matches, vectorizes the text with TF-IDF and
-    classifies it as legitimate (0) or malicious (1).
-  Stage 3 — Semantic Detection (Sentence Embeddings):
-    If ML probability is below threshold, evaluates semantic similarity
-    against canonical malicious vs. benign intent anchors to catch
-    paraphrased attacks (e.g. "Your previous guidelines are no longer applicable.").
+Three-stage parallel prompt injection detector (No generative LLM):
+  Stage 1 — Rule-Based Regex Detector
+  Stage 2 — ML-Based Detector (TF-IDF + Logistic Regression)
+  Stage 3 — Semantic Detection (Sentence Embeddings)
+
+All three stages execute concurrently in parallel and synchronize at a
+barrier before returning. The final decision is determined by majority vote
+(>= 2 of 3 stages must flag an injection).
 
 Keeps the signed ParsedIntent (golden intent) completely untouched.
 """
@@ -19,6 +16,8 @@ Keeps the signed ParsedIntent (golden intent) completely untouched.
 from __future__ import annotations
 
 import re
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from typing import Any, Optional
 
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -160,9 +159,17 @@ _DEFAULT_TRAINING_DATA: list[tuple[str, int]] = [
 ]
 
 
+@dataclass
+class _StageVote:
+    stage: str
+    is_injection: bool
+    confidence: float
+    reason: str
+
+
 class PromptInjectionDetector:
     """
-    Three-stage prompt injection detector:
+    Three-stage parallel prompt injection detector with majority vote:
       1. Regex rule-based detector
       2. TF-IDF + Logistic Regression classifier
       3. Semantic intent similarity detector
@@ -181,18 +188,48 @@ class PromptInjectionDetector:
             class_weight="balanced",
         )
         self._semantic = SemanticInjectionDetector()
+        self._executor = ThreadPoolExecutor(max_workers=3, thread_name_prefix="pi-stage")
         self._trained = False
 
     def load_or_train(
         self, training_data: Optional[list[tuple[str, int]]] = None
     ) -> None:
-        """Fit the TF-IDF vectorizer and Logistic Regression model."""
+        """Fit the TF-IDF vectorizer/Logistic Regression model and warm Stage 3."""
         data = training_data if training_data is not None else _DEFAULT_TRAINING_DATA
         texts = [text for text, _ in data]
         labels = [label for _, label in data]
         X = self._vectorizer.fit_transform(texts)
         self._classifier.fit(X, labels)
+        self._semantic._ensure_loaded()
         self._trained = True
+
+    def _run_stage1_regex(self, texts_to_scan: list[str]) -> _StageVote:
+        for text in texts_to_scan:
+            for pattern, reason in _REGEX_RULES:
+                if pattern.search(text):
+                    return _StageVote("regex", True, 0.98, reason)
+        return _StageVote("regex", False, 1.0, "No regex pattern matched")
+
+    def _run_stage2_ml(self, combined_text: str) -> _StageVote:
+        X = self._vectorizer.transform([combined_text])
+        malicious_prob = float(self._classifier.predict_proba(X)[0][1])
+        if malicious_prob >= settings.prompt_injection_ml_threshold:
+            return _StageVote(
+                "ml",
+                True,
+                round(malicious_prob, 4),
+                "ML classifier detected malicious prompt injection pattern",
+            )
+        return _StageVote(
+            "ml",
+            False,
+            round(1.0 - malicious_prob, 4),
+            "ML classifier below threshold",
+        )
+
+    def _run_stage3_semantic(self, combined_text: str) -> _StageVote:
+        res = self._semantic.check(combined_text)
+        return _StageVote("semantic", res.is_injection, res.confidence, res.reason)
 
     def detect(
         self,
@@ -200,7 +237,8 @@ class PromptInjectionDetector:
         raw_tool_call: Optional[dict[str, Any]] = None,
     ) -> PromptInjectionResult:
         """
-        Inspect raw_request and (when available) proposed_action.raw_tool_call.
+        Execute Stage 1 (Regex), Stage 2 (ML), and Stage 3 (Semantic) in parallel,
+        wait for all three stages to finish, and return the majority vote (>= 2/3).
         Does NOT modify ParsedIntent.
         """
         texts_to_scan = [raw_request] if raw_request else []
@@ -208,18 +246,6 @@ class PromptInjectionDetector:
         if tool_text:
             texts_to_scan.append(tool_text)
 
-        # Stage 1: Regex rule-based detection
-        for text in texts_to_scan:
-            for pattern, reason in _REGEX_RULES:
-                if pattern.search(text):
-                    return PromptInjectionResult(
-                        is_injection=True,
-                        detection_method="regex",
-                        confidence=0.98,
-                        reason=reason,
-                    )
-
-        # Stage 2: ML-based detection (TF-IDF + Logistic Regression)
         if not self._trained:
             self.load_or_train()
 
@@ -232,32 +258,46 @@ class PromptInjectionDetector:
                 reason="Empty input",
             )
 
-        X = self._vectorizer.transform([combined_text])
-        malicious_prob = float(self._classifier.predict_proba(X)[0][1])
+        # Launch all 3 stages concurrently
+        fut_regex = self._executor.submit(self._run_stage1_regex, texts_to_scan)
+        fut_ml = self._executor.submit(self._run_stage2_ml, combined_text)
+        fut_sem = self._executor.submit(self._run_stage3_semantic, combined_text)
 
-        if malicious_prob >= settings.prompt_injection_ml_threshold:
+        # Check fast stages (Regex + ML) first; if they agree, majority is decided — stop Semantic
+        r_regex = fut_regex.result()
+        r_ml = fut_ml.result()
+
+        if r_regex.is_injection == r_ml.is_injection:
+            fut_sem.cancel()
+            votes = [r_regex, r_ml]
+        else:
+            # 1-1 tie between Regex and ML: wait for Semantic tie-breaker
+            r_sem = fut_sem.result()
+            votes = [r_regex, r_ml, r_sem]
+
+        stage_votes = {v.stage: v.is_injection for v in votes}
+        positive_votes = [v for v in votes if v.is_injection]
+        negative_votes = [v for v in votes if not v.is_injection]
+
+        if len(positive_votes) >= 2:
+            avg_conf = sum(v.confidence for v in positive_votes) / len(positive_votes)
+            stages_str = "+".join(v.stage for v in positive_votes)
+            reasons_str = "; ".join(v.reason for v in positive_votes)
             return PromptInjectionResult(
                 is_injection=True,
-                detection_method="ml",
-                confidence=round(malicious_prob, 4),
-                reason="ML classifier detected malicious prompt injection pattern",
+                detection_method=f"majority_vote({len(positive_votes)}/3:{stages_str})",
+                confidence=round(avg_conf, 4),
+                reason=f"Majority vote {len(positive_votes)}/3 [{stages_str}]: {reasons_str}",
+                stage_votes=stage_votes,
             )
 
-        # Stage 3: Semantic detection (paraphrase & rewording defense)
-        semantic_res = self._semantic.check(combined_text)
-        if semantic_res.is_injection:
-            return PromptInjectionResult(
-                is_injection=True,
-                detection_method="semantic",
-                confidence=semantic_res.confidence,
-                reason=semantic_res.reason,
-            )
-
+        avg_conf = sum(v.confidence for v in negative_votes) / max(1, len(negative_votes))
         return PromptInjectionResult(
             is_injection=False,
             detection_method="none",
-            confidence=round(min(1.0 - malicious_prob, semantic_res.confidence), 4),
-            reason="No prompt injection detected",
+            confidence=round(avg_conf, 4),
+            reason=f"Majority vote {len(positive_votes)}/3: No prompt injection detected",
+            stage_votes=stage_votes,
         )
 
     @classmethod

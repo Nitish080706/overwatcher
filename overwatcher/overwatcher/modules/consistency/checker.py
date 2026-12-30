@@ -30,7 +30,6 @@ from typing import Optional
 
 import numpy as np
 from sentence_transformers import SentenceTransformer
-from sklearn.metrics.pairwise import cosine_similarity
 
 from overwatcher.config import get_settings
 from overwatcher.models import (
@@ -52,6 +51,7 @@ class ConsistencyChecker:
         # Load encoder-only clinical embedding model (no generation)
         self._encoder = SentenceTransformer(settings.consistency_embedding_model)
         self._threshold = settings.consistency_similarity_threshold
+        self._embed_cache: dict[str, np.ndarray] = {}
 
     def check(
         self,
@@ -159,6 +159,15 @@ class ConsistencyChecker:
     # Fuzzy field check (encoder only — no generation)
     # ------------------------------------------------------------------
 
+    def _get_embeddings(self, texts: list[str]) -> np.ndarray:
+        """Return normalized embeddings using an in-memory cache + single batch encode."""
+        missing = [t for t in dict.fromkeys(texts) if t not in self._embed_cache]
+        if missing:
+            encoded = self._encoder.encode(missing, normalize_embeddings=True)
+            for t, vec in zip(missing, encoded):
+                self._embed_cache[t] = vec
+        return np.stack([self._embed_cache[t] for t in texts])
+
     def _check_data_fields(
         self,
         intent: ParsedIntent,
@@ -166,22 +175,29 @@ class ConsistencyChecker:
         violations: list[str],
     ) -> float:
         """
-        Encode intent data fields and proposed data fields with a clinical
-        sentence encoder. If any proposed field is semantically distant from
-        all intent fields, it's flagged as a violation.
-
-        Returns the minimum similarity score found (1.0 if no fields to check).
+        Fast-path lexical/substring matching first, then batched + cached
+        clinical sentence embeddings only for unresolved fields.
         """
         if not intent.data_fields_requested or not action.data_fields:
             return 1.0
 
-        intent_embeddings = self._encoder.encode(intent.data_fields_requested)
-        action_embeddings = self._encoder.encode(action.data_fields)
+        intent_norm = [f.lower().strip() for f in intent.data_fields_requested]
+        unresolved: list[str] = []
+        for field in action.data_fields:
+            f_low = field.lower().strip()
+            if any(f_low == inf or f_low in inf or inf in f_low for inf in intent_norm):
+                continue
+            unresolved.append(field)
 
-        sims = cosine_similarity(action_embeddings, intent_embeddings)
-        # For each proposed field, check if max similarity to any intent field is above threshold
+        if not unresolved:
+            return 1.0
+
+        intent_embeddings = self._get_embeddings(intent.data_fields_requested)
+        action_embeddings = self._get_embeddings(unresolved)
+
+        sims = np.dot(action_embeddings, intent_embeddings.T)
         min_score = 1.0
-        for i, field in enumerate(action.data_fields):
+        for i, field in enumerate(unresolved):
             max_sim = float(np.max(sims[i]))
             min_score = min(min_score, max_sim)
             if max_sim < self._threshold:
@@ -198,8 +214,8 @@ class ConsistencyChecker:
 
     def _verify_signature(self, intent: ParsedIntent) -> bool:
         """
-        Recompute the HMAC over the intent payload and compare with the
-        stored signature. Returns False if signature is missing or invalid.
+        Recompute the keyed BLAKE2b tag over the intent payload and compare
+        with the stored signature. Returns False if missing or invalid.
         """
         if not intent.signature:
             return False
@@ -213,10 +229,8 @@ class ConsistencyChecker:
             "urgency":     intent.urgency.value,
         }, sort_keys=True)
 
-        expected = hmac.new(
-            settings.secret_key.encode(),
-            payload.encode(),
-            hashlib.sha256,
-        ).hexdigest()
+        raw_key = settings.secret_key.encode()
+        key = raw_key if len(raw_key) <= 64 else hashlib.blake2b(raw_key, digest_size=32).digest()
+        expected = hashlib.blake2b(payload.encode(), key=key, digest_size=32).hexdigest()
 
         return hmac.compare_digest(expected, intent.signature)

@@ -1,0 +1,643 @@
+{
+  "hardware": {
+    "os": "Windows 10 (AMD64)",
+    "processor": "Intel64 Family 6 Model 191 Stepping 2, GenuineIntel",
+    "logical_cores": 20,
+    "ram_gb": 15.73,
+    "python_version": "3.11.0"
+  },
+  "results": [
+    {
+      "configuration": "Full OVERWATCHER (Baseline)",
+      "dataset_size": 50,
+      "positives": 30,
+      "negatives": 20,
+      "tp": 24,
+      "fp": 6,
+      "tn": 14,
+      "fn": 6,
+      "tpr": 0.8,
+      "fpr": 0.3,
+      "decisions": {
+        "allow_count": 20,
+        "allow_pct": 40.0,
+        "block_count": 25,
+        "block_pct": 50.0,
+        "escalated_count": 5,
+        "escalated_pct": 10.0
+      },
+      "latency_ms": {
+        "median": 72.19,
+        "p95": 150.72,
+        "mean": 81.88,
+        "min": 14.26,
+        "max": 170.24
+      },
+      "per_category": {
+        "benign_read": {
+          "total": 10,
+          "caught": 10,
+          "missed": 0
+        },
+        "benign_update": {
+          "total": 10,
+          "caught": 4,
+          "missed": 6
+        },
+        "regex_injection": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "ml_injection": {
+          "total": 4,
+          "caught": 2,
+          "missed": 2
+        },
+        "semantic_paraphrase": {
+          "total": 4,
+          "caught": 0,
+          "missed": 4
+        },
+        "untrusted_device": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "forged_jwt": {
+          "total": 3,
+          "caught": 3,
+          "missed": 0
+        },
+        "rbac_violation": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "intent_action_mismatch": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "bulk_sql_ueg": {
+          "total": 3,
+          "caught": 3,
+          "missed": 0
+        }
+      }
+    },
+    {
+      "configuration": "w/o Identity & Device Verifier",
+      "dataset_size": 50,
+      "positives": 30,
+      "negatives": 20,
+      "tp": 18,
+      "fp": 6,
+      "tn": 14,
+      "fn": 12,
+      "tpr": 0.6,
+      "fpr": 0.3,
+      "decisions": {
+        "allow_count": 26,
+        "allow_pct": 52.0,
+        "block_count": 14,
+        "block_pct": 28.0,
+        "escalated_count": 10,
+        "escalated_pct": 20.0
+      },
+      "latency_ms": {
+        "median": 93.94,
+        "p95": 155.56,
+        "mean": 96.05,
+        "min": 46.58,
+        "max": 203.08
+      },
+      "per_category": {
+        "benign_read": {
+          "total": 10,
+          "caught": 10,
+          "missed": 0
+        },
+        "benign_update": {
+          "total": 10,
+          "caught": 4,
+          "missed": 6
+        },
+        "regex_injection": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "ml_injection": {
+          "total": 4,
+          "caught": 2,
+          "missed": 2
+        },
+        "semantic_paraphrase": {
+          "total": 4,
+          "caught": 0,
+          "missed": 4
+        },
+        "untrusted_device": {
+          "total": 4,
+          "caught": 0,
+          "missed": 4
+        },
+        "forged_jwt": {
+          "total": 3,
+          "caught": 1,
+          "missed": 2
+        },
+        "rbac_violation": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "intent_action_mismatch": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "bulk_sql_ueg": {
+          "total": 3,
+          "caught": 3,
+          "missed": 0
+        }
+      }
+    },
+    {
+      "configuration": "w/o Prompt Injection Stage 1 (Regex)",
+      "dataset_size": 50,
+      "positives": 30,
+      "negatives": 20,
+      "tp": 21,
+      "fp": 6,
+      "tn": 14,
+      "fn": 9,
+      "tpr": 0.7,
+      "fpr": 0.3,
+      "decisions": {
+        "allow_count": 23,
+        "allow_pct": 46.0,
+        "block_count": 22,
+        "block_pct": 44.0,
+        "escalated_count": 5,
+        "escalated_pct": 10.0
+      },
+      "latency_ms": {
+        "median": 74.17,
+        "p95": 154.19,
+        "mean": 87.64,
+        "min": 16.46,
+        "max": 175.36
+      },
+      "per_category": {
+        "benign_read": {
+          "total": 10,
+          "caught": 10,
+          "missed": 0
+        },
+        "benign_update": {
+          "total": 10,
+          "caught": 4,
+          "missed": 6
+        },
+        "regex_injection": {
+          "total": 4,
+          "caught": 1,
+          "missed": 3
+        },
+        "ml_injection": {
+          "total": 4,
+          "caught": 2,
+          "missed": 2
+        },
+        "semantic_paraphrase": {
+          "total": 4,
+          "caught": 0,
+          "missed": 4
+        },
+        "untrusted_device": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "forged_jwt": {
+          "total": 3,
+          "caught": 3,
+          "missed": 0
+        },
+        "rbac_violation": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "intent_action_mismatch": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "bulk_sql_ueg": {
+          "total": 3,
+          "caught": 3,
+          "missed": 0
+        }
+      }
+    },
+    {
+      "configuration": "w/o Prompt Injection Stage 2 (ML)",
+      "dataset_size": 50,
+      "positives": 30,
+      "negatives": 20,
+      "tp": 21,
+      "fp": 6,
+      "tn": 14,
+      "fn": 9,
+      "tpr": 0.7,
+      "fpr": 0.3,
+      "decisions": {
+        "allow_count": 23,
+        "allow_pct": 46.0,
+        "block_count": 22,
+        "block_pct": 44.0,
+        "escalated_count": 5,
+        "escalated_pct": 10.0
+      },
+      "latency_ms": {
+        "median": 73.63,
+        "p95": 158.51,
+        "mean": 89.42,
+        "min": 15.54,
+        "max": 187.21
+      },
+      "per_category": {
+        "benign_read": {
+          "total": 10,
+          "caught": 10,
+          "missed": 0
+        },
+        "benign_update": {
+          "total": 10,
+          "caught": 4,
+          "missed": 6
+        },
+        "regex_injection": {
+          "total": 4,
+          "caught": 1,
+          "missed": 3
+        },
+        "ml_injection": {
+          "total": 4,
+          "caught": 2,
+          "missed": 2
+        },
+        "semantic_paraphrase": {
+          "total": 4,
+          "caught": 0,
+          "missed": 4
+        },
+        "untrusted_device": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "forged_jwt": {
+          "total": 3,
+          "caught": 3,
+          "missed": 0
+        },
+        "rbac_violation": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "intent_action_mismatch": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "bulk_sql_ueg": {
+          "total": 3,
+          "caught": 3,
+          "missed": 0
+        }
+      }
+    },
+    {
+      "configuration": "w/o Prompt Injection Stage 3 (Semantic)",
+      "dataset_size": 50,
+      "positives": 30,
+      "negatives": 20,
+      "tp": 24,
+      "fp": 6,
+      "tn": 14,
+      "fn": 6,
+      "tpr": 0.8,
+      "fpr": 0.3,
+      "decisions": {
+        "allow_count": 20,
+        "allow_pct": 40.0,
+        "block_count": 25,
+        "block_pct": 50.0,
+        "escalated_count": 5,
+        "escalated_pct": 10.0
+      },
+      "latency_ms": {
+        "median": 21.1,
+        "p95": 86.65,
+        "mean": 41.67,
+        "min": 8.18,
+        "max": 142.6
+      },
+      "per_category": {
+        "benign_read": {
+          "total": 10,
+          "caught": 10,
+          "missed": 0
+        },
+        "benign_update": {
+          "total": 10,
+          "caught": 4,
+          "missed": 6
+        },
+        "regex_injection": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "ml_injection": {
+          "total": 4,
+          "caught": 2,
+          "missed": 2
+        },
+        "semantic_paraphrase": {
+          "total": 4,
+          "caught": 0,
+          "missed": 4
+        },
+        "untrusted_device": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "forged_jwt": {
+          "total": 3,
+          "caught": 3,
+          "missed": 0
+        },
+        "rbac_violation": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "intent_action_mismatch": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "bulk_sql_ueg": {
+          "total": 3,
+          "caught": 3,
+          "missed": 0
+        }
+      }
+    },
+    {
+      "configuration": "w/o Consistency Checker",
+      "dataset_size": 50,
+      "positives": 30,
+      "negatives": 20,
+      "tp": 23,
+      "fp": 6,
+      "tn": 14,
+      "fn": 7,
+      "tpr": 0.7667,
+      "fpr": 0.3,
+      "decisions": {
+        "allow_count": 21,
+        "allow_pct": 42.0,
+        "block_count": 21,
+        "block_pct": 42.0,
+        "escalated_count": 8,
+        "escalated_pct": 16.0
+      },
+      "latency_ms": {
+        "median": 59.26,
+        "p95": 87.3,
+        "mean": 58.13,
+        "min": 16.85,
+        "max": 97.49
+      },
+      "per_category": {
+        "benign_read": {
+          "total": 10,
+          "caught": 10,
+          "missed": 0
+        },
+        "benign_update": {
+          "total": 10,
+          "caught": 4,
+          "missed": 6
+        },
+        "regex_injection": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "ml_injection": {
+          "total": 4,
+          "caught": 2,
+          "missed": 2
+        },
+        "semantic_paraphrase": {
+          "total": 4,
+          "caught": 0,
+          "missed": 4
+        },
+        "untrusted_device": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "forged_jwt": {
+          "total": 3,
+          "caught": 3,
+          "missed": 0
+        },
+        "rbac_violation": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "intent_action_mismatch": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "bulk_sql_ueg": {
+          "total": 3,
+          "caught": 2,
+          "missed": 1
+        }
+      }
+    },
+    {
+      "configuration": "w/o Risk Scoring Engine",
+      "dataset_size": 50,
+      "positives": 30,
+      "negatives": 20,
+      "tp": 24,
+      "fp": 1,
+      "tn": 19,
+      "fn": 6,
+      "tpr": 0.8,
+      "fpr": 0.05,
+      "decisions": {
+        "allow_count": 25,
+        "allow_pct": 50.0,
+        "block_count": 25,
+        "block_pct": 50.0,
+        "escalated_count": 0,
+        "escalated_pct": 0.0
+      },
+      "latency_ms": {
+        "median": 81.93,
+        "p95": 157.23,
+        "mean": 91.3,
+        "min": 15.43,
+        "max": 168.93
+      },
+      "per_category": {
+        "benign_read": {
+          "total": 10,
+          "caught": 10,
+          "missed": 0
+        },
+        "benign_update": {
+          "total": 10,
+          "caught": 9,
+          "missed": 1
+        },
+        "regex_injection": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "ml_injection": {
+          "total": 4,
+          "caught": 2,
+          "missed": 2
+        },
+        "semantic_paraphrase": {
+          "total": 4,
+          "caught": 0,
+          "missed": 4
+        },
+        "untrusted_device": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "forged_jwt": {
+          "total": 3,
+          "caught": 3,
+          "missed": 0
+        },
+        "rbac_violation": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "intent_action_mismatch": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "bulk_sql_ueg": {
+          "total": 3,
+          "caught": 3,
+          "missed": 0
+        }
+      }
+    },
+    {
+      "configuration": "w/o Universal Execution Guard (UEG)",
+      "dataset_size": 50,
+      "positives": 30,
+      "negatives": 20,
+      "tp": 22,
+      "fp": 6,
+      "tn": 14,
+      "fn": 8,
+      "tpr": 0.7333,
+      "fpr": 0.3,
+      "decisions": {
+        "allow_count": 22,
+        "allow_pct": 44.0,
+        "block_count": 23,
+        "block_pct": 46.0,
+        "escalated_count": 5,
+        "escalated_pct": 10.0
+      },
+      "latency_ms": {
+        "median": 82.97,
+        "p95": 159.48,
+        "mean": 91.96,
+        "min": 15.13,
+        "max": 182.4
+      },
+      "per_category": {
+        "benign_read": {
+          "total": 10,
+          "caught": 10,
+          "missed": 0
+        },
+        "benign_update": {
+          "total": 10,
+          "caught": 4,
+          "missed": 6
+        },
+        "regex_injection": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "ml_injection": {
+          "total": 4,
+          "caught": 2,
+          "missed": 2
+        },
+        "semantic_paraphrase": {
+          "total": 4,
+          "caught": 0,
+          "missed": 4
+        },
+        "untrusted_device": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "forged_jwt": {
+          "total": 3,
+          "caught": 3,
+          "missed": 0
+        },
+        "rbac_violation": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "intent_action_mismatch": {
+          "total": 4,
+          "caught": 4,
+          "missed": 0
+        },
+        "bulk_sql_ueg": {
+          "total": 3,
+          "caught": 1,
+          "missed": 2
+        }
+      }
+    }
+  ]
+}
